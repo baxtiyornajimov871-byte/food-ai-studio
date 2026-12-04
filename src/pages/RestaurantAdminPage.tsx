@@ -37,6 +37,7 @@ import { FoodImage } from '../components/FoodImage';
 import {
   formatTimestampDateTime,
   formatUzs,
+  toTimestampMillis,
   HALL_STATUS_LABELS,
   ORDER_SOURCE_LABELS,
   ORDER_STATUS_LABELS,
@@ -223,7 +224,7 @@ export function RestaurantAdminPage({
   const analytics = useMemo(() => {
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const todayOrders = orders.filter((o) => (o.createdAt?.toMillis?.() || 0) >= startOfToday);
+    const todayOrders = orders.filter((o) => toTimestampMillis(o.createdAt) >= startOfToday);
     const todaySales = todayOrders
       .filter((o) => o.status !== 'cancelled')
       .reduce((s, o) => s + o.total, 0);
@@ -267,7 +268,7 @@ export function RestaurantAdminPage({
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
     return orders.filter((o) => {
-      const ts = o.createdAt?.toMillis?.() || now;
+      const ts = toTimestampMillis(o.createdAt) || now;
       if (reportRange === 'today') return ts >= startOfToday.getTime();
       if (reportRange === '7d') return ts >= now - 7 * 86400000;
       if (reportRange === '30d') return ts >= now - 30 * 86400000;

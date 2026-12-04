@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { ArrowRight, QrCode, ShieldCheck, Store, Users } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FoodImage } from './components/FoodImage';
 import { AuthProvider } from './context/AuthContext';
-import { db } from './lib/firebase';
+import { subscribePublicRestaurants } from './lib/foodService';
 import { FOOD_IMAGES } from './lib/images';
 import { DisplayScreenPage } from './pages/DisplayScreenPage';
 import { OwnerHomePage } from './pages/OwnerHomePage';
@@ -23,14 +22,7 @@ function PlatformLanding() {
   const [publicRestaurants, setPublicRestaurants] = useState<Restaurant[]>([]);
 
   useEffect(() => {
-    const q = query(collection(db, 'restaurants'), where('paused', '==', false), limit(6));
-    return onSnapshot(
-      q,
-      (snap) => setPublicRestaurants(snap.docs.map((d) => d.data() as Restaurant)),
-      () => {
-        // Silent fallback on landing if offline
-      },
-    );
+    return subscribePublicRestaurants((list) => setPublicRestaurants(list.slice(0, 6)));
   }, []);
 
   return (

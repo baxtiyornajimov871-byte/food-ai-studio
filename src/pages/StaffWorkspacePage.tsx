@@ -215,7 +215,7 @@ export function StaffWorkspacePage({ staffCode }: { staffCode: string }) {
         <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full space-y-4">
           <h1 className="text-xl font-bold text-slate-900">Kirish huquqi tasdiqlanmadi</h1>
           <p className="text-sm text-slate-600">
-            Siz kirgan hisob ({user.email}) “{restaurant.name}” restoraniga biriktirilmagan. Restoran egasidan huquq berishini so‘rang yoki boshqa hisob bilan kiring.
+            Siz kirgan hisob ({user.login || user.email}) “{restaurant.name}” restoraniga biriktirilmagan. Restoran egasidan huquq berishini so‘rang yoki boshqa hisob bilan kiring.
           </p>
           <div className="flex gap-2">
             <button

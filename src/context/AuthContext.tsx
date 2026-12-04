@@ -1,45 +1,14 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import {
-  onAuthStateChanged,
-  sendEmailVerification,
-  signInWithEmailAndPassword,
-  signOut as firebaseSignOut,
-  type User,
-} from 'firebase/auth';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-  writeBatch,
-} from 'firebase/firestore';
-import {
-  auth,
-  db,
-  formatAuthErrorUz,
-  handleFirestoreError,
-  normalizeLoginToEmail,
-  OperationType,
-} from '../lib/firebase';
-import { SUPER_ADMIN_EMAIL, type RestaurantAdmin, type UserProfile, type UserRole } from '../types/food';
+import { apiFetch, hydrateTimestamps, setSessionToken } from '../lib/api';
+import type { AuthUser, RestaurantAdmin } from '../types/food';
 
 interface AuthContextValue {
-  user: User | null;
-  profile: UserProfile | null;
+  user: AuthUser | null;
   adminRecord: RestaurantAdmin | null;
   adminChecked: boolean;
   loading: boolean;
-  isEmailVerified: boolean;
   isSuperAdmin: boolean;
-  isSuperAdminPendingVerification: boolean;
-  signInWithPassword: (loginOrEmail: string, password: string) => Promise<void>;
-  resendVerificationEmail: () => Promise<void>;
-  refreshAuthUser: () => Promise<boolean>;
+  signInWithPassword: (login: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshClaims: () => Promise<void>;
   authError: string | null;
@@ -49,212 +18,95 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [isEmailVerified, setIsEmailVerified] = useState(false);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [adminRecord, setAdminRecord] = useState<RestaurantAdmin | null>(null);
   const [adminChecked, setAdminChecked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const syncUserAndClaims = async (firebaseUser: User) => {
-    setAdminChecked(false);
-    const email = (firebaseUser.email || '').trim().toLowerCase();
-    const isSuper = email === SUPER_ADMIN_EMAIL && firebaseUser.emailVerified;
-    const role: UserRole = isSuper ? 'super_admin' : 'restaurant_admin';
-
-    const userRef = doc(db, 'users', firebaseUser.uid);
+  const loadSession = async () => {
     try {
-      const snap = await getDoc(userRef);
-      const displayName = (
-        firebaseUser.displayName ||
-        email.split('@')[0] ||
-        'Foydalanuvchi'
-      ).slice(0, 120);
-      if (!snap.exists()) {
-        await setDoc(userRef, {
-          uid: firebaseUser.uid,
-          email: firebaseUser.email || email,
-          displayName,
-          role,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } else {
-        const existing = snap.data() as UserProfile;
-        const needsSuperUpgrade = isSuper && existing.role !== 'super_admin';
-        if (
-          existing.displayName !== displayName ||
-          existing.email !== (firebaseUser.email || email) ||
-          needsSuperUpgrade
-        ) {
-          await updateDoc(userRef, {
-            displayName,
-            email: firebaseUser.email || email,
-            ...(needsSuperUpgrade ? { role: 'super_admin' } : {}),
-            updatedAt: serverTimestamp(),
-          });
-        }
-      }
-      const updatedSnap = await getDoc(userRef);
-      if (updatedSnap.exists()) {
-        setProfile(updatedSnap.data() as UserProfile);
-      }
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `users/${firebaseUser.uid}`);
-    }
+      const data = await apiFetch<{
+        user: AuthUser | null;
+        adminRecord: RestaurantAdmin | null;
+      }>('/api/auth/me');
 
-    // Load RestaurantAdmin record assigned by Super Admin
-    try {
-      let adminSnaps = await getDocs(
-        query(collection(db, 'restaurantAdmins'), where('ownerUid', '==', firebaseUser.uid)),
-      );
-      if (adminSnaps.empty && email && firebaseUser.emailVerified) {
-        adminSnaps = await getDocs(
-          query(collection(db, 'restaurantAdmins'), where('email', '==', email)),
-        );
+      if (!data.user) {
+        setSessionToken(null);
       }
-      if (!adminSnaps.empty) {
-        const adminDoc = adminSnaps.docs[0];
-        const data = adminDoc.data() as RestaurantAdmin;
-        if (!data.ownerUid || data.ownerUid !== firebaseUser.uid) {
-          await updateDoc(doc(db, 'restaurantAdmins', adminDoc.id), {
-            ownerUid: firebaseUser.uid,
-            updatedAt: serverTimestamp(),
-          });
-        }
-        setAdminRecord({ ...data, ownerUid: firebaseUser.uid });
-
-        // Claim any active restaurants assigned to this adminId
-        const restQ = query(
-          collection(db, 'restaurants'),
-          where('adminId', '==', adminDoc.id),
-          where('paused', '==', false),
-        );
-        const restSnaps = await getDocs(restQ);
-        if (!restSnaps.empty) {
-          const batch = writeBatch(db);
-          let needsCommit = false;
-          restSnaps.docs.forEach((rDoc) => {
-            const rData = rDoc.data();
-            if (rData.ownerUid !== firebaseUser.uid) {
-              batch.update(doc(db, 'restaurants', rDoc.id), {
-                ownerUid: firebaseUser.uid,
-                updatedAt: serverTimestamp(),
-              });
-              needsCommit = true;
-            }
-          });
-          if (needsCommit) {
-            await batch.commit();
-          }
-        }
-      } else {
-        setAdminRecord(null);
-      }
-    } catch (err) {
-      console.warn('Admin ruxsati tekshiruvida xabar:', err);
+      setUser(data.user || null);
+      setAdminRecord(data.adminRecord ? hydrateTimestamps(data.adminRecord) : null);
+    } catch {
+      setUser(null);
       setAdminRecord(null);
     } finally {
       setAdminChecked(true);
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
-      setUser(firebaseUser);
-      setIsEmailVerified(Boolean(firebaseUser?.emailVerified));
-      if (firebaseUser) {
-        try {
-          await syncUserAndClaims(firebaseUser);
-          setAuthError(null);
-        } catch (err) {
-          setAuthError(err instanceof Error ? err.message : 'Kirishda xatolik yuz berdi.');
-        }
-      } else {
-        setProfile(null);
-        setAdminRecord(null);
-        setAdminChecked(true);
-      }
-      setLoading(false);
-    });
-    return () => unsub();
+    void loadSession();
   }, []);
 
-  const signInWithPassword = async (loginOrEmail: string, password: string) => {
+  const signInWithPassword = async (login: string, password: string) => {
     setAuthError(null);
-    const email = normalizeLoginToEmail(loginOrEmail);
-    if (!email) {
-      const msg = 'Login yoki emailni kiriting.';
+    const trimmed = login.trim();
+    if (!trimmed) {
+      const msg = 'Loginni kiriting.';
       setAuthError(msg);
       throw new Error(msg);
     }
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const res = await apiFetch<{
+        token: string;
+        user: AuthUser;
+        adminRecord: RestaurantAdmin | null;
+      }>('/api/auth/login', {
+        method: 'POST',
+        body: { login: trimmed, password },
+      });
+      setSessionToken(res.token);
+      setUser(res.user);
+      setAdminRecord(res.adminRecord ? hydrateTimestamps(res.adminRecord) : null);
+      setAdminChecked(true);
+      setAuthError(null);
     } catch (err) {
-      const message = formatAuthErrorUz(err);
+      const message = err instanceof Error ? err.message : 'Login yoki parol noto‘g‘ri.';
       setAuthError(message);
       throw new Error(message);
     }
-  };
-
-  const resendVerificationEmail = async () => {
-    setAuthError(null);
-    if (!auth.currentUser) return;
-    try {
-      await sendEmailVerification(auth.currentUser);
-    } catch (err) {
-      const message = formatAuthErrorUz(err);
-      setAuthError(message);
-      throw new Error(message);
-    }
-  };
-
-  const refreshAuthUser = async (): Promise<boolean> => {
-    setAuthError(null);
-    if (!auth.currentUser) return false;
-    await auth.currentUser.reload();
-    await auth.currentUser.getIdToken(true);
-    const verified = Boolean(auth.currentUser.emailVerified);
-    setIsEmailVerified(verified);
-    setUser(auth.currentUser);
-    await syncUserAndClaims(auth.currentUser);
-    return verified;
   };
 
   const signOut = async () => {
     setAuthError(null);
-    await firebaseSignOut(auth);
+    setSessionToken(null);
+    setUser(null);
+    setAdminRecord(null);
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Ignore logout network error after clearing client session
+    }
   };
 
   const refreshClaims = async () => {
-    if (auth.currentUser) {
-      await syncUserAndClaims(auth.currentUser);
-    }
+    await loadSession();
   };
 
   const clearAuthError = () => setAuthError(null);
 
-  const normalizedEmail = (user?.email || '').trim().toLowerCase();
-  const isSuperAdmin = Boolean(normalizedEmail === SUPER_ADMIN_EMAIL && isEmailVerified);
-  const isSuperAdminPendingVerification = Boolean(
-    normalizedEmail === SUPER_ADMIN_EMAIL && !isEmailVerified,
-  );
+  const isSuperAdmin = Boolean(user?.role === 'super_admin');
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        profile,
         adminRecord,
         adminChecked,
         loading,
-        isEmailVerified,
         isSuperAdmin,
-        isSuperAdminPendingVerification,
         signInWithPassword,
-        resendVerificationEmail,
-        refreshAuthUser,
         signOut,
         refreshClaims,
         authError,

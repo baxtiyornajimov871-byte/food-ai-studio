@@ -134,7 +134,7 @@ export function OwnerHomePage() {
         <div className="bg-[#FFFEFA] border border-[#E7E0D5] rounded-2xl p-8 max-w-md w-full space-y-4">
           <h1 className="text-xl font-bold text-[#26352B]">Kirish ruxsati berilmagan</h1>
           <p className="text-sm text-[#5B685E] leading-relaxed">
-            Ushbu hisobga ({user.email}) Super Admin tomonidan administrator ruxsati biriktirilmagan yoki o‘chirilgan. Kirish uchun Super Admin bilan bog‘laning.
+            Ushbu hisobga ({user.login || user.email}) Super Admin tomonidan administrator ruxsati biriktirilmagan yoki o‘chirilgan. Kirish uchun Super Admin bilan bog‘laning.
           </p>
           <div className="flex gap-2">
             <button
@@ -163,7 +163,7 @@ export function OwnerHomePage() {
           FOOD · Restoran boshqaruvi
         </a>
         <div className="flex items-center gap-4">
-          <span className="hidden sm:inline text-xs text-slate-500">{user.email}</span>
+          <span className="hidden sm:inline text-xs text-slate-500">{user.login || user.email}</span>
           {isSuperAdmin && (
             <a
               href="#/super"

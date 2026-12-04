@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { ExternalLink, Eye, EyeOff, Lock } from 'lucide-react';
+import { Eye, EyeOff, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { firebaseConfig } from '../lib/firebase';
 
 interface PasswordLoginCardProps {
   badge?: string;
@@ -22,7 +21,7 @@ export function PasswordLoginCard({
   subtitle,
   theme = 'cream',
   defaultLogin = '',
-  loginLabel = 'Login yoki Email',
+  loginLabel = 'Login',
   loginPlaceholder = 'Masalan: oshmarkaz',
   footer,
 }: PasswordLoginCardProps) {
@@ -66,11 +65,11 @@ export function PasswordLoginCard({
     clearAuthError();
 
     if (!loginInput.trim()) {
-      setLocalError('Login yoki emailni kiriting.');
+      setLocalError('Loginni kiriting.');
       return;
     }
-    if (password.length < 6) {
-      setLocalError('Parol kamida 6 ta belgidan iborat bo‘lishi kerak.');
+    if (password.length < 4) {
+      setLocalError('Parol kamida 4 ta belgidan iborat bo‘lishi kerak.');
       return;
     }
 
@@ -85,9 +84,6 @@ export function PasswordLoginCard({
   };
 
   const displayError = localError || authError;
-  const needsProviderSetup = Boolean(displayError && displayError.includes('Email/Password'));
-  const providersUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/providers`;
-  const usersUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/users`;
 
   return (
     <div className={`min-h-screen ${outerBg} flex items-center justify-center p-6`}>
@@ -133,7 +129,7 @@ export function PasswordLoginCard({
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
-                minLength={6}
+                minLength={4}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -155,33 +151,13 @@ export function PasswordLoginCard({
 
           {displayError && (
             <div
-              className={`text-xs rounded-xl p-3 border space-y-2 ${
+              className={`text-xs rounded-xl p-3 border ${
                 isDark
                   ? 'text-red-200 bg-red-950/60 border-red-800/80'
                   : 'text-red-700 bg-red-50 border-red-200'
               }`}
             >
-              <p>{displayError}</p>
-              {needsProviderSetup && (
-                <div className="flex flex-col gap-1.5 pt-1">
-                  <a
-                    href={providersUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-bold underline"
-                  >
-                    1. Sign-in method → Email/Password ni yoqish <ExternalLink className="w-3 h-3" />
-                  </a>
-                  <a
-                    href={usersUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-bold underline"
-                  >
-                    2. Users → Foydalanuvchi va parol qo‘shish <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              )}
+              {displayError}
             </div>
           )}
 

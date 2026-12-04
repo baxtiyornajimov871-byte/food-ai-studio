@@ -1,6 +1,20 @@
-import type { Timestamp } from 'firebase/firestore';
+export interface TimestampLike {
+  toMillis: () => number;
+  toDate: () => Date;
+}
 
+export type Timestamp = TimestampLike | number | string;
+
+export const SUPER_ADMIN_LOGIN = 'admin';
 export const SUPER_ADMIN_EMAIL = 'baxtiyornajimov871@gmail.com';
+
+export interface AuthUser {
+  uid: string;
+  login: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+}
 
 export type UserRole = 'super_admin' | 'restaurant_admin' | 'staff';
 
@@ -343,17 +357,30 @@ export function formatUzs(amount: number): string {
   return `${Math.round(Number(amount) || 0).toLocaleString('uz-UZ')} so‘m`;
 }
 
+export function toTimestampMillis(ts?: Timestamp | null): number {
+  if (!ts) return 0;
+  if (typeof ts === 'number') return ts;
+  if (typeof ts === 'string') {
+    const parsed = Date.parse(ts);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  return 0;
+}
+
 export function formatTimestampTime(ts?: Timestamp | null): string {
-  if (!ts || typeof ts.toDate !== 'function') return '—';
-  return ts.toDate().toLocaleTimeString('uz-UZ', {
+  const ms = toTimestampMillis(ts);
+  if (!ms) return '—';
+  return new Date(ms).toLocaleTimeString('uz-UZ', {
     hour: '2-digit',
     minute: '2-digit',
   });
 }
 
 export function formatTimestampDateTime(ts?: Timestamp | null): string {
-  if (!ts || typeof ts.toDate !== 'function') return '—';
-  return ts.toDate().toLocaleString('uz-UZ', {
+  const ms = toTimestampMillis(ts);
+  if (!ms) return '—';
+  return new Date(ms).toLocaleString('uz-UZ', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
