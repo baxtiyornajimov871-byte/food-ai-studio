@@ -295,6 +295,12 @@ export function OwnerHomePage() {
                   >
                     Kassa / Xodimlar
                   </a>
+                  <a
+                    href={`#/display/${encodeURIComponent(r.staffCode)}`}
+                    className="py-2 px-3 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 whitespace-nowrap"
+                  >
+                    Mijozlar ekrani
+                  </a>
                 </div>
               </div>
             ))}

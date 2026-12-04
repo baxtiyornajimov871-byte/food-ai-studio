@@ -134,7 +134,10 @@ export function DisplayScreenPage({ staffCode }: { staffCode: string }) {
           <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-              <h2 className="text-2xl font-bold text-emerald-400">Olib ketishingiz mumkin</h2>
+              <h2 className="text-2xl font-bold text-emerald-400">Tayyor</h2>
+              <span className="text-xs text-emerald-300/80 font-medium hidden sm:inline">
+                · Olib ketishingiz mumkin
+              </span>
             </div>
             <span className="font-mono-num text-sm text-slate-400">
               {readyTickets.length} ta
