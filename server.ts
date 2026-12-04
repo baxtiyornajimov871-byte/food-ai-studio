@@ -6,8 +6,12 @@ import express, { type NextFunction, type Request, type Response } from 'express
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const ROOT_DIR =
+  path.basename(__dirname) === 'dist-server' ? path.resolve(__dirname, '..') : __dirname;
 
-const DATA_DIR = path.resolve(__dirname, 'data');
+const DATA_DIR = process.env.FOOD_DATA_DIR
+  ? path.resolve(process.env.FOOD_DATA_DIR)
+  : path.resolve(ROOT_DIR, 'data');
 const STORE_PATH = path.join(DATA_DIR, 'food-store.json');
 const SECRET_PATH = path.join(DATA_DIR, '.session-secret');
 
@@ -2927,7 +2931,7 @@ async function startServer() {
 
   // --- Vite Dev Middleware OR Static Prod Assets ---
   if (process.env.NODE_ENV === 'production') {
-    const distDir = path.resolve(__dirname, 'dist');
+    const distDir = path.resolve(ROOT_DIR, 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
