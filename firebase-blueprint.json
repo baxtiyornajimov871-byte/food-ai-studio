@@ -1,0 +1,349 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated platform user profile linked to Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "restaurant_admin", "staff"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "RestaurantAdmin": {
+      "title": "RestaurantAdmin",
+      "description": "Administrator account provisioned by Super Admin with plan and limits.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "restaurantLimit": { "type": "number" },
+        "stationLimit": { "type": "number" },
+        "staffLimit": { "type": "number" },
+        "plan": { "type": "string", "maxLength": 60 },
+        "paused": { "type": "boolean" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "restaurantLimit", "stationLimit", "staffLimit", "plan", "paused", "createdAt", "updatedAt"]
+    },
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Publicly addressable restaurant storefront and operational configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "adminId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "name": { "type": "string", "maxLength": 120 },
+        "restaurantType": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 240 },
+        "staffCode": { "type": "string", "maxLength": 80 },
+        "isOpen": { "type": "boolean" },
+        "paused": { "type": "boolean" },
+        "staffLimit": { "type": "number" },
+        "stationLimit": { "type": "number" },
+        "plan": { "type": "string", "maxLength": 60 },
+        "nextOrderSeq": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adminId", "ownerUid", "staffUids", "name", "restaurantType", "address", "staffCode", "isOpen", "paused", "staffLimit", "stationLimit", "plan", "nextOrderSeq", "createdAt", "updatedAt"]
+    },
+    "Station": {
+      "title": "Station",
+      "description": "Operational station inside a restaurant (Kassa, Razdasha, Oshxona, Bar, etc.).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "name": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 240 },
+        "stationType": { "type": "string", "enum": ["kassa", "razdasha", "oshxona", "bar", "custom"] },
+        "isCore": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "staffUids", "name", "stationType", "isCore", "active", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "MenuCategory": {
+      "title": "MenuCategory",
+      "description": "Menu category organizing dishes and drinks.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "icon": { "type": "string", "maxLength": 32 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "name", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Dish or drink item in the restaurant menu.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "price": { "type": "number" },
+        "discountPrice": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "prepMinutes": { "type": "number" },
+        "stationId": { "type": "string", "maxLength": 128 },
+        "available": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "popular": { "type": "boolean" },
+        "modifiers": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "categoryId", "name", "price", "prepMinutes", "available", "active", "popular", "modifiers", "createdAt", "updatedAt"]
+    },
+    "CategoryWorkflow": {
+      "title": "CategoryWorkflow",
+      "description": "Ordered preparation stations for a menu category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "stages": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "staffUids", "categoryId", "stages", "updatedAt"]
+    },
+    "RestaurantTable": {
+      "title": "RestaurantTable",
+      "description": "Dining table with QR ordering link and live hall status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "number": { "type": "string", "maxLength": 12 },
+        "name": { "type": "string", "maxLength": 80 },
+        "capacity": { "type": "number" },
+        "active": { "type": "boolean" },
+        "hallStatus": { "type": "string", "enum": ["empty", "occupied", "has_order", "preparing", "bill_requested", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "staffUids", "number", "name", "capacity", "active", "hallStatus", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Restaurant employee assigned to one or more operational stations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 },
+        "login": { "type": "string", "maxLength": 60 },
+        "pinCode": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["kassir", "oshxona", "bar", "razdasha", "ofitsiant"] },
+        "stationId": { "type": "string", "maxLength": 128 },
+        "stationIds": { "type": "array" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "staffUids", "name", "login", "pinCode", "role", "stationId", "stationIds", "active", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Full restaurant order including customer PII, items, workflow stage, and payment state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "orderNumber": { "type": "string", "maxLength": 24 },
+        "source": { "type": "string", "enum": ["QR", "ONLAYN", "OFITSIANT", "KASSA"] },
+        "orderType": { "type": "string", "enum": ["dine_in", "pickup", "delivery"] },
+        "tableId": { "type": "string", "maxLength": 128 },
+        "tableNumber": { "type": "string", "maxLength": 12 },
+        "customerName": { "type": "string", "maxLength": 80 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "deliveryAddress": { "type": "string", "maxLength": 240 },
+        "note": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["new", "accepted", "preparing", "ready", "served", "completed", "cancelled"] },
+        "paymentMethod": { "type": "string", "enum": ["cash", "card", "online"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "partial", "paid", "refunded"] },
+        "paidAmount": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "total": { "type": "number" },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "staffId": { "type": "string", "maxLength": 128 },
+        "staffName": { "type": "string", "maxLength": 120 },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "staffUids", "orderNumber", "source", "orderType", "customerName", "status", "paymentMethod", "paymentStatus", "paidAmount", "subtotal", "discountAmount", "total", "idempotencyKey", "items", "createdAt", "updatedAt"]
+    },
+    "OrderTicket": {
+      "title": "OrderTicket",
+      "description": "Public non-PII live order readiness mirror for customer display and order tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 24 },
+        "source": { "type": "string", "enum": ["QR", "ONLAYN", "OFITSIANT", "KASSA"] },
+        "orderType": { "type": "string", "enum": ["dine_in", "pickup", "delivery"] },
+        "tableNumber": { "type": "string", "maxLength": 12 },
+        "status": { "type": "string", "enum": ["new", "accepted", "preparing", "ready", "served", "completed", "cancelled"] },
+        "itemsCount": { "type": "number" },
+        "readyCount": { "type": "number" },
+        "itemSummaries": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "orderNumber", "source", "orderType", "status", "itemsCount", "readyCount", "itemSummaries", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Restaurant customer profile aggregated from orders.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "name": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "ordersCount": { "type": "number" },
+        "totalSpent": { "type": "number" },
+        "lastOrderAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "staffUids", "name", "phone", "ordersCount", "totalSpent", "lastOrderAt", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Payment transaction record linked to an order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 24 },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["cash", "card", "online"] },
+        "status": { "type": "string", "enum": ["paid", "partial", "refunded"] },
+        "recordedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "staffUids", "orderId", "orderNumber", "amount", "method", "status", "recordedBy", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Audit trail for key restaurant and platform actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "restaurantId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "maxLength": 120 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "ownerUid", "staffUids", "actorName", "actorRole", "action", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles keyed by Firebase UID."
+    },
+    "/restaurantAdmins/{adminId}": {
+      "schema": { "$ref": "#/entities/RestaurantAdmin" },
+      "description": "Restaurant administrator accounts and limits managed by Super Admin."
+    },
+    "/restaurants/{restaurantId}": {
+      "schema": { "$ref": "#/entities/Restaurant" },
+      "description": "Public restaurant storefront and non-PII settings."
+    },
+    "/restaurants/{restaurantId}/stations/{stationId}": {
+      "schema": { "$ref": "#/entities/Station" },
+      "description": "Operational stations per restaurant."
+    },
+    "/restaurants/{restaurantId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MenuCategory" },
+      "description": "Menu categories per restaurant."
+    },
+    "/restaurants/{restaurantId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Menu products per restaurant."
+    },
+    "/restaurants/{restaurantId}/workflows/{categoryId}": {
+      "schema": { "$ref": "#/entities/CategoryWorkflow" },
+      "description": "Station routing workflow per menu category."
+    },
+    "/restaurants/{restaurantId}/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/RestaurantTable" },
+      "description": "Restaurant dining tables and QR state."
+    },
+    "/restaurants/{restaurantId}/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Restaurant employees and station assignments."
+    },
+    "/restaurants/{restaurantId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Full orders with customer details, items, and payments."
+    },
+    "/restaurants/{restaurantId}/orderTickets/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderTicket" },
+      "description": "Public non-PII order status tickets for live display and guest tracking."
+    },
+    "/restaurants/{restaurantId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer analytics aggregated per restaurant."
+    },
+    "/restaurants/{restaurantId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Payment ledger per restaurant."
+    },
+    "/restaurants/{restaurantId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Audit log events per restaurant."
+    }
+  }
+}

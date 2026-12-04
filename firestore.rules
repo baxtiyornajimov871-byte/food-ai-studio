@@ -1,0 +1,609 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection test document for startup verification
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'baxtiyornajimov871@gmail.com';
+    }
+
+    function isRestaurantOwner(restaurantId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/restaurants/$(restaurantId)) &&
+        get(/databases/$(database)/documents/restaurants/$(restaurantId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isRestaurantStaff(restaurantId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/restaurants/$(restaurantId)) &&
+        (request.auth.uid in get(/databases/$(database)/documents/restaurants/$(restaurantId)).data.staffUids);
+    }
+
+    function isRestaurantMember(restaurantId) {
+      return isSuperAdmin() || isRestaurantOwner(restaurantId) || isRestaurantStaff(restaurantId);
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['super_admin', 'restaurant_admin', 'staff'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRestaurantAdmin(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'restaurantLimit', 'stationLimit', 'staffLimit', 'plan', 'paused', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'email', 'phone', 'restaurantLimit', 'stationLimit', 'staffLimit', 'plan', 'paused', 'ownerUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        data.restaurantLimit is number && data.restaurantLimit >= 1 && data.restaurantLimit <= 100 &&
+        data.stationLimit is number && data.stationLimit >= 2 && data.stationLimit <= 100 &&
+        data.staffLimit is number && data.staffLimit >= 1 && data.staffLimit <= 500 &&
+        data.plan is string && data.plan.size() >= 1 && data.plan.size() <= 60 &&
+        data.paused is bool &&
+        (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRestaurant(data) {
+      return data.keys().hasAll(['id', 'adminId', 'ownerUid', 'staffUids', 'name', 'restaurantType', 'address', 'staffCode', 'isOpen', 'paused', 'staffLimit', 'stationLimit', 'plan', 'nextOrderSeq', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'adminId', 'ownerUid', 'staffUids', 'name', 'restaurantType', 'address', 'staffCode', 'isOpen', 'paused', 'staffLimit', 'stationLimit', 'plan', 'nextOrderSeq', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.adminId) &&
+        isValidId(data.ownerUid) &&
+        isValidStringList(data.staffUids, 50) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.restaurantType is string && data.restaurantType.size() >= 1 && data.restaurantType.size() <= 80 &&
+        data.address is string && data.address.size() <= 240 &&
+        isValidId(data.staffCode) && data.staffCode.size() <= 80 &&
+        data.isOpen is bool &&
+        data.paused is bool &&
+        data.staffLimit is number && data.staffLimit >= 1 && data.staffLimit <= 500 &&
+        data.stationLimit is number && data.stationLimit >= 2 && data.stationLimit <= 100 &&
+        data.plan is string && data.plan.size() >= 1 && data.plan.size() <= 60 &&
+        data.nextOrderSeq is number && data.nextOrderSeq >= 1 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStation(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'staffUids', 'name', 'stationType', 'isCore', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'staffUids', 'name', 'description', 'stationType', 'isCore', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        isValidStringList(data.staffUids, 50) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
+        data.stationType in ['kassa', 'razdasha', 'oshxona', 'bar', 'custom'] &&
+        data.isCore is bool &&
+        data.active is bool &&
+        data.sortOrder is number &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMenuCategory(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'name', 'sortOrder', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'name', 'icon', 'sortOrder', 'active', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        (!('icon' in data) || (data.icon is string && data.icon.size() <= 32)) &&
+        data.sortOrder is number &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'categoryId', 'name', 'price', 'prepMinutes', 'available', 'active', 'popular', 'modifiers', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'categoryId', 'name', 'description', 'price', 'discountPrice', 'imageUrl', 'prepMinutes', 'stationId', 'available', 'active', 'popular', 'modifiers', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        isValidId(data.categoryId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 400)) &&
+        data.price is number && data.price >= 0 &&
+        (!('discountPrice' in data) || (data.discountPrice is number && data.discountPrice >= 0)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        data.prepMinutes is number && data.prepMinutes >= 0 && data.prepMinutes <= 240 &&
+        (!('stationId' in data) || (data.stationId is string && data.stationId.size() <= 128)) &&
+        data.available is bool &&
+        data.active is bool &&
+        data.popular is bool &&
+        data.modifiers is list && data.modifiers.size() <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCategoryWorkflow(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'staffUids', 'categoryId', 'stages', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'staffUids', 'categoryId', 'stages', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        isValidStringList(data.staffUids, 50) &&
+        isValidId(data.categoryId) &&
+        isValidStringList(data.stages, 20) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRestaurantTable(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'staffUids', 'number', 'name', 'capacity', 'active', 'hallStatus', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'staffUids', 'number', 'name', 'capacity', 'active', 'hallStatus', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        isValidStringList(data.staffUids, 50) &&
+        data.number is string && data.number.size() >= 1 && data.number.size() <= 12 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.capacity is number && data.capacity >= 1 && data.capacity <= 50 &&
+        data.active is bool &&
+        data.hallStatus in ['empty', 'occupied', 'has_order', 'preparing', 'bill_requested', 'closed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffMember(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'staffUids', 'name', 'login', 'pinCode', 'role', 'stationId', 'stationIds', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'staffUids', 'name', 'phone', 'email', 'login', 'pinCode', 'role', 'stationId', 'stationIds', 'active', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        isValidStringList(data.staffUids, 50) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+        data.login is string && data.login.size() >= 1 && data.login.size() <= 60 &&
+        data.pinCode is string && data.pinCode.size() >= 1 && data.pinCode.size() <= 32 &&
+        data.role in ['kassir', 'oshxona', 'bar', 'razdasha', 'ofitsiant'] &&
+        isValidId(data.stationId) &&
+        isValidStringList(data.stationIds, 10) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'staffUids', 'orderNumber', 'source', 'orderType', 'customerName', 'status', 'paymentMethod', 'paymentStatus', 'paidAmount', 'subtotal', 'discountAmount', 'total', 'idempotencyKey', 'items', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'staffUids', 'orderNumber', 'source', 'orderType', 'tableId', 'tableNumber', 'customerName', 'customerPhone', 'deliveryAddress', 'note', 'status', 'paymentMethod', 'paymentStatus', 'paidAmount', 'subtotal', 'discountAmount', 'total', 'idempotencyKey', 'staffId', 'staffName', 'items', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        isValidStringList(data.staffUids, 50) &&
+        data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 24 &&
+        data.source in ['QR', 'ONLAYN', 'OFITSIANT', 'KASSA'] &&
+        data.orderType in ['dine_in', 'pickup', 'delivery'] &&
+        (!('tableId' in data) || (data.tableId is string && data.tableId.size() <= 128)) &&
+        (!('tableNumber' in data) || (data.tableNumber is string && data.tableNumber.size() <= 12)) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+        (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 30)) &&
+        (!('deliveryAddress' in data) || (data.deliveryAddress is string && data.deliveryAddress.size() <= 240)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+        data.status in ['new', 'accepted', 'preparing', 'ready', 'served', 'completed', 'cancelled'] &&
+        data.paymentMethod in ['cash', 'card', 'online'] &&
+        data.paymentStatus in ['unpaid', 'partial', 'paid', 'refunded'] &&
+        data.paidAmount is number && data.paidAmount >= 0 &&
+        data.subtotal is number && data.subtotal >= 0 &&
+        data.discountAmount is number && data.discountAmount >= 0 &&
+        data.total is number && data.total >= 0 &&
+        isValidId(data.idempotencyKey) &&
+        (!('staffId' in data) || (data.staffId is string && data.staffId.size() <= 128)) &&
+        (!('staffName' in data) || (data.staffName is string && data.staffName.size() <= 120)) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderTicket(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'orderNumber', 'source', 'orderType', 'status', 'itemsCount', 'readyCount', 'itemSummaries', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'orderNumber', 'source', 'orderType', 'tableNumber', 'status', 'itemsCount', 'readyCount', 'itemSummaries', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 24 &&
+        data.source in ['QR', 'ONLAYN', 'OFITSIANT', 'KASSA'] &&
+        data.orderType in ['dine_in', 'pickup', 'delivery'] &&
+        (!('tableNumber' in data) || (data.tableNumber is string && data.tableNumber.size() <= 12)) &&
+        data.status in ['new', 'accepted', 'preparing', 'ready', 'served', 'completed', 'cancelled'] &&
+        data.itemsCount is number && data.itemsCount >= 1 && data.itemsCount <= 50 &&
+        data.readyCount is number && data.readyCount >= 0 && data.readyCount <= 50 &&
+        data.itemSummaries is list && data.itemSummaries.size() >= 1 && data.itemSummaries.size() <= 50 && data.itemSummaries[0] is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'staffUids', 'name', 'phone', 'ordersCount', 'totalSpent', 'lastOrderAt', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'staffUids', 'name', 'phone', 'ordersCount', 'totalSpent', 'lastOrderAt', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        isValidStringList(data.staffUids, 50) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.phone is string && data.phone.size() <= 30 &&
+        data.ordersCount is number && data.ordersCount >= 0 &&
+        data.totalSpent is number && data.totalSpent >= 0 &&
+        data.lastOrderAt is timestamp &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'staffUids', 'orderId', 'orderNumber', 'amount', 'method', 'status', 'recordedBy', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'staffUids', 'orderId', 'orderNumber', 'amount', 'method', 'status', 'recordedBy', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        isValidStringList(data.staffUids, 50) &&
+        isValidId(data.orderId) &&
+        data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 24 &&
+        data.amount is number && data.amount >= 0 &&
+        data.method in ['cash', 'card', 'online'] &&
+        data.status in ['paid', 'partial', 'refunded'] &&
+        data.recordedBy is string && data.recordedBy.size() >= 1 && data.recordedBy.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'ownerUid', 'staffUids', 'actorName', 'actorRole', 'action', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'ownerUid', 'staffUids', 'actorName', 'actorRole', 'action', 'details', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.ownerUid) &&
+        isValidStringList(data.staffUids, 50) &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120 &&
+        data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 40 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 120 &&
+        data.details is string && data.details.size() <= 400 &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isSuperAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(userId) && isSignedIn() && request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isSuperAdmin() || incoming().role in ['restaurant_admin', 'staff']);
+      allow update: if isValidId(userId) && isSignedIn() && request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isSuperAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']));
+    }
+
+    match /restaurantAdmins/{adminId} {
+      allow get: if isValidId(adminId) && (isSuperAdmin() || (isSignedIn() && existing().email == request.auth.token.email));
+      allow list: if isSuperAdmin() || (isSignedIn() && existing().email == request.auth.token.email);
+      allow create: if isValidId(adminId) && isSuperAdmin() &&
+        isValidRestaurantAdmin(incoming()) &&
+        incoming().id == adminId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(adminId) && isSignedIn() &&
+        isValidRestaurantAdmin(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isSuperAdmin() ||
+          (existing().email == request.auth.token.email &&
+            incoming().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid', 'updatedAt']))
+        );
+      allow delete: if isValidId(adminId) && isSuperAdmin();
+    }
+
+    match /restaurants/{restaurantId} {
+      allow get: if isValidId(restaurantId);
+      allow list: if isSuperAdmin() || (isSignedIn() && (existing().ownerUid == request.auth.uid || request.auth.uid in existing().staffUids)) || (resource.data.paused == false);
+      allow create: if isValidId(restaurantId) && isSignedIn() &&
+        isValidRestaurant(incoming()) &&
+        incoming().id == restaurantId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isSuperAdmin() || incoming().ownerUid == request.auth.uid);
+      allow update: if isValidId(restaurantId) && isSignedIn() &&
+        isValidRestaurant(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().adminId == existing().adminId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isSuperAdmin() ||
+          (existing().ownerUid == request.auth.uid &&
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'restaurantType', 'address', 'isOpen', 'staffUids', 'nextOrderSeq', 'updatedAt'])) ||
+          (exists(/databases/$(database)/documents/restaurantAdmins/$(existing().adminId)) &&
+            get(/databases/$(database)/documents/restaurantAdmins/$(existing().adminId)).data.email == request.auth.token.email &&
+            incoming().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid', 'updatedAt']))
+        );
+      allow delete: if isValidId(restaurantId) && isSuperAdmin();
+
+      match /stations/{stationId} {
+        allow get: if isValidId(restaurantId) && isValidId(stationId) && isRestaurantMember(restaurantId);
+        allow list: if isRestaurantMember(restaurantId) || (isSignedIn() && (existing().ownerUid == request.auth.uid || request.auth.uid in existing().staffUids));
+        allow create: if isValidId(restaurantId) && isValidId(stationId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidStation(incoming()) &&
+          incoming().id == stationId &&
+          incoming().restaurantId == restaurantId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(restaurantId) && isValidId(stationId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidStation(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().restaurantId == existing().restaurantId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'stationType', 'active', 'sortOrder', 'staffUids', 'ownerUid', 'updatedAt']);
+        allow delete: if isValidId(restaurantId) && isValidId(stationId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+      }
+
+      match /categories/{categoryId} {
+        allow get: if isValidId(restaurantId) && isValidId(categoryId);
+        allow list: if resource.data.active == true || isRestaurantMember(restaurantId) || (isSignedIn() && existing().ownerUid == request.auth.uid);
+        allow create: if isValidId(restaurantId) && isValidId(categoryId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidMenuCategory(incoming()) &&
+          incoming().id == categoryId &&
+          incoming().restaurantId == restaurantId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(restaurantId) && isValidId(categoryId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidMenuCategory(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().restaurantId == existing().restaurantId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'icon', 'sortOrder', 'active', 'ownerUid', 'updatedAt']);
+        allow delete: if isValidId(restaurantId) && isValidId(categoryId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+      }
+
+      match /products/{productId} {
+        allow get: if isValidId(restaurantId) && isValidId(productId);
+        allow list: if resource.data.active == true || isRestaurantMember(restaurantId) || (isSignedIn() && existing().ownerUid == request.auth.uid);
+        allow create: if isValidId(restaurantId) && isValidId(productId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidProduct(incoming()) &&
+          incoming().id == productId &&
+          incoming().restaurantId == restaurantId &&
+          exists(/databases/$(database)/documents/restaurants/$(restaurantId)/categories/$(incoming().categoryId)) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(restaurantId) && isValidId(productId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidProduct(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().restaurantId == existing().restaurantId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'name', 'description', 'price', 'discountPrice', 'imageUrl', 'prepMinutes', 'stationId', 'available', 'active', 'popular', 'modifiers', 'ownerUid', 'updatedAt']);
+        allow delete: if isValidId(restaurantId) && isValidId(productId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+      }
+
+      match /workflows/{categoryId} {
+        allow get: if isValidId(restaurantId) && isValidId(categoryId);
+        allow list: if resource.data.restaurantId == restaurantId;
+        allow create: if isValidId(restaurantId) && isValidId(categoryId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidCategoryWorkflow(incoming()) &&
+          incoming().id == categoryId &&
+          incoming().restaurantId == restaurantId &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(restaurantId) && isValidId(categoryId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidCategoryWorkflow(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().restaurantId == existing().restaurantId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['stages', 'staffUids', 'ownerUid', 'updatedAt']);
+        allow delete: if isValidId(restaurantId) && isValidId(categoryId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+      }
+
+      match /tables/{tableId} {
+        allow get: if isValidId(restaurantId) && isValidId(tableId);
+        allow list: if resource.data.active == true || isRestaurantMember(restaurantId) || (isSignedIn() && (existing().ownerUid == request.auth.uid || request.auth.uid in existing().staffUids));
+        allow create: if isValidId(restaurantId) && isValidId(tableId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidRestaurantTable(incoming()) &&
+          incoming().id == tableId &&
+          incoming().restaurantId == restaurantId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(restaurantId) && isValidId(tableId) &&
+          isRestaurantMember(restaurantId) &&
+          isValidRestaurantTable(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().restaurantId == existing().restaurantId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            isRestaurantOwner(restaurantId) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['hallStatus', 'updatedAt'])
+          );
+        allow delete: if isValidId(restaurantId) && isValidId(tableId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+      }
+
+      match /staff/{staffId} {
+        allow get: if isValidId(restaurantId) && isValidId(staffId) && isRestaurantMember(restaurantId);
+        allow list: if isRestaurantMember(restaurantId) || (isSignedIn() && (existing().ownerUid == request.auth.uid || request.auth.uid in existing().staffUids));
+        allow create: if isValidId(restaurantId) && isValidId(staffId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidStaffMember(incoming()) &&
+          incoming().id == staffId &&
+          incoming().restaurantId == restaurantId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(restaurantId) && isValidId(staffId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidStaffMember(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().restaurantId == existing().restaurantId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'login', 'pinCode', 'role', 'stationId', 'stationIds', 'active', 'staffUids', 'ownerUid', 'updatedAt']);
+        allow delete: if isValidId(restaurantId) && isValidId(staffId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+      }
+
+      match /orders/{orderId} {
+        allow get: if isValidId(restaurantId) && isValidId(orderId) && isRestaurantMember(restaurantId);
+        allow list: if isRestaurantMember(restaurantId) || (isSignedIn() && (existing().ownerUid == request.auth.uid || request.auth.uid in existing().staffUids));
+        allow create: if isValidId(restaurantId) && isValidId(orderId) &&
+          isValidOrder(incoming()) &&
+          incoming().id == orderId &&
+          incoming().restaurantId == restaurantId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/restaurants/$(restaurantId)) &&
+          existsAfter(/databases/$(database)/documents/restaurants/$(restaurantId)/orderTickets/$(orderId)) &&
+          (
+            isRestaurantMember(restaurantId) ||
+            (incoming().status == 'new' &&
+              incoming().paymentStatus == 'unpaid' &&
+              incoming().paidAmount == 0 &&
+              incoming().source in ['QR', 'ONLAYN'] &&
+              incoming().ownerUid == get(/databases/$(database)/documents/restaurants/$(restaurantId)).data.ownerUid &&
+              incoming().staffUids == get(/databases/$(database)/documents/restaurants/$(restaurantId)).data.staffUids)
+          );
+        allow update: if isValidId(restaurantId) && isValidId(orderId) &&
+          isRestaurantMember(restaurantId) &&
+          isValidOrder(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().restaurantId == existing().restaurantId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isSuperAdmin() ||
+            (isRestaurantOwner(restaurantId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'paymentStatus', 'paidAmount', 'items', 'tableId', 'tableNumber', 'note', 'staffId', 'staffName', 'ownerUid', 'staffUids', 'updatedAt'])) ||
+            (!(existing().status in ['completed', 'cancelled']) &&
+              incoming().ownerUid == existing().ownerUid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'paymentStatus', 'paidAmount', 'items', 'tableId', 'tableNumber', 'note', 'staffId', 'staffName', 'updatedAt']))
+          );
+        allow delete: if isValidId(restaurantId) && isValidId(orderId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+      }
+
+      match /orderTickets/{orderId} {
+        allow get: if isValidId(restaurantId) && isValidId(orderId);
+        allow list: if resource.data.restaurantId == restaurantId;
+        allow create: if isValidId(restaurantId) && isValidId(orderId) &&
+          isValidOrderTicket(incoming()) &&
+          incoming().id == orderId &&
+          incoming().restaurantId == restaurantId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/restaurants/$(restaurantId)/orders/$(orderId));
+        allow update: if isValidId(restaurantId) && isValidId(orderId) &&
+          isRestaurantMember(restaurantId) &&
+          isValidOrderTicket(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().restaurantId == existing().restaurantId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'tableNumber', 'readyCount', 'itemSummaries', 'ownerUid', 'updatedAt']);
+        allow delete: if isValidId(restaurantId) && isValidId(orderId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+      }
+
+      match /customers/{customerId} {
+        allow get: if isValidId(restaurantId) && isValidId(customerId) && isRestaurantMember(restaurantId);
+        allow list: if isRestaurantMember(restaurantId) || (isSignedIn() && (existing().ownerUid == request.auth.uid || request.auth.uid in existing().staffUids));
+        allow create: if isValidId(restaurantId) && isValidId(customerId) &&
+          isRestaurantMember(restaurantId) &&
+          isValidCustomer(incoming()) &&
+          incoming().id == customerId &&
+          incoming().restaurantId == restaurantId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(restaurantId) && isValidId(customerId) &&
+          isRestaurantMember(restaurantId) &&
+          isValidCustomer(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().restaurantId == existing().restaurantId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'ordersCount', 'totalSpent', 'lastOrderAt', 'ownerUid', 'staffUids', 'updatedAt']);
+        allow delete: if isValidId(restaurantId) && isValidId(customerId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isValidId(restaurantId) && isValidId(paymentId) && isRestaurantMember(restaurantId);
+        allow list: if isRestaurantMember(restaurantId) || (isSignedIn() && (existing().ownerUid == request.auth.uid || request.auth.uid in existing().staffUids));
+        allow create: if isValidId(restaurantId) && isValidId(paymentId) &&
+          isRestaurantMember(restaurantId) &&
+          isValidPayment(incoming()) &&
+          incoming().id == paymentId &&
+          incoming().restaurantId == restaurantId &&
+          incoming().createdAt == request.time;
+        allow update: if isValidId(restaurantId) && isValidId(paymentId) &&
+          (isSuperAdmin() || isRestaurantOwner(restaurantId)) &&
+          isValidPayment(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().restaurantId == existing().restaurantId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ownerUid', 'staffUids']);
+        allow delete: if isValidId(restaurantId) && isValidId(paymentId) && isSuperAdmin();
+      }
+
+      match /auditLogs/{logId} {
+        allow get: if isValidId(restaurantId) && isValidId(logId) && (isSuperAdmin() || isRestaurantOwner(restaurantId));
+        allow list: if isSuperAdmin() || isRestaurantOwner(restaurantId) || (isSignedIn() && existing().ownerUid == request.auth.uid);
+        allow create: if isValidId(restaurantId) && isValidId(logId) &&
+          isRestaurantMember(restaurantId) &&
+          isValidAuditLog(incoming()) &&
+          incoming().id == logId &&
+          incoming().restaurantId == restaurantId &&
+          incoming().createdAt == request.time;
+      }
+    }
+  }
+}
