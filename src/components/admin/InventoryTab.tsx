@@ -60,7 +60,7 @@ export function InventoryTab({
   const [stockFilter, setStockFilter] = useState<StockFilter>('all');
   const [recipeSearch, setRecipeSearch] = useState('');
   const [recipeFilter, setRecipeFilter] = useState<RecipeFilter>('all');
-  const [movementFilter, setMovementFilter] = useState<'all' | 'in' | 'out' | 'adjust'>('all');
+  const [movementFilter, setMovementFilter] = useState<'all' | 'in' | 'out' | 'restore' | 'adjust'>('all');
 
   const [ingModal, setIngModal] = useState<Partial<Ingredient> | null>(null);
   const [stockInTarget, setStockInTarget] = useState<Ingredient | null>(null);
@@ -83,6 +83,52 @@ export function InventoryTab({
     return map;
   }, [ingredients]);
 
+  const ingredientYieldsMap = useMemo(() => {
+    const map = new Map<
+      string,
+      Array<{ productId: string; productName: string; qtyPerUnit: number; maxPortions: number }>
+    >();
+    for (const ing of ingredients) {
+      if (Array.isArray(ing.yields) && ing.yields.length > 0) {
+        map.set(ing.id, ing.yields);
+        continue;
+      }
+      const list: Array<{
+        productId: string;
+        productName: string;
+        qtyPerUnit: number;
+        maxPortions: number;
+      }> = [];
+      for (const p of products) {
+        const match = (p.recipe || []).find((r) => r.ingredientId === ing.id && r.qty > 0);
+        if (match) {
+          list.push({
+            productId: p.id,
+            productName: p.name,
+            qtyPerUnit: match.qty,
+            maxPortions: Math.floor((Math.max(0, ing.stockQty) + 1e-9) / match.qty),
+          });
+        }
+      }
+      map.set(ing.id, list);
+    }
+    return map;
+  }, [ingredients, products]);
+
+  const getIngStatus = (ing: Ingredient): 'ok' | 'low' | 'out' => {
+    if (ing.status === 'ok' || ing.status === 'low' || ing.status === 'out') {
+      return ing.status;
+    }
+    const yields = ingredientYieldsMap.get(ing.id) || [];
+    if (ing.stockQty <= 0 || yields.some((y) => y.maxPortions <= 0)) {
+      return 'out';
+    }
+    if (ing.stockQty <= ing.minStockQty) {
+      return 'low';
+    }
+    return 'ok';
+  };
+
   const stockStats = useMemo(() => {
     let outCount = 0;
     let lowOnlyCount = 0;
@@ -90,22 +136,28 @@ export function InventoryTab({
     let totalValue = 0;
     const lowOrOutList: Ingredient[] = [];
 
-    ingredients.forEach((ing) => {
+    for (const ing of ingredients) {
       if (ing.costPerUnit && ing.stockQty > 0) {
         totalValue += ing.costPerUnit * ing.stockQty;
       }
-      if (ing.stockQty <= 0) {
+      const st = getIngStatus(ing);
+      if (st === 'out') {
         outCount += 1;
         lowOrOutList.push(ing);
-      } else if (ing.stockQty <= ing.minStockQty) {
+      } else if (st === 'low') {
         lowOnlyCount += 1;
         lowOrOutList.push(ing);
       } else {
         okCount += 1;
       }
-    });
+    }
 
-    lowOrOutList.sort((a, b) => a.stockQty - b.stockQty);
+    lowOrOutList.sort((a, b) => {
+      const sa = getIngStatus(a) === 'out' ? 0 : 1;
+      const sb = getIngStatus(b) === 'out' ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+      return a.stockQty - b.stockQty;
+    });
 
     return {
       outCount,
@@ -115,7 +167,7 @@ export function InventoryTab({
       totalValue: Math.round(totalValue),
       lowOrOutList,
     };
-  }, [ingredients]);
+  }, [ingredients, ingredientYieldsMap]);
 
   const todayStats = useMemo(() => {
     const start = new Date();
@@ -126,7 +178,7 @@ export function InventoryTab({
     stockMovements.forEach((m) => {
       const ts = toTimestampMillis(m.createdAt);
       if (ts >= startMs) {
-        if (m.type === 'in') inCount += 1;
+        if (m.type === 'in' || m.type === 'restore') inCount += 1;
         if (m.type === 'out') outCount += 1;
       }
     });
@@ -136,15 +188,16 @@ export function InventoryTab({
   const filteredIngredients = useMemo(() => {
     const q = search.trim().toLowerCase();
     return ingredients.filter((i) => {
-      if (stockFilter === 'out' && i.stockQty > 0) return false;
-      if (stockFilter === 'low' && !(i.stockQty > 0 && i.stockQty <= i.minStockQty)) return false;
-      if (stockFilter === 'ok' && i.stockQty <= i.minStockQty) return false;
+      const st = getIngStatus(i);
+      if (stockFilter === 'out' && st !== 'out') return false;
+      if (stockFilter === 'low' && st !== 'low') return false;
+      if (stockFilter === 'ok' && st !== 'ok') return false;
       if (!q) return true;
       return (
         i.name.toLowerCase().includes(q) || (i.supplierName || '').toLowerCase().includes(q)
       );
     });
-  }, [ingredients, search, stockFilter]);
+  }, [ingredients, search, stockFilter, ingredientYieldsMap]);
 
   const productCapacityRows = useMemo(() => {
     return products.map((p) => {
@@ -306,6 +359,10 @@ export function InventoryTab({
         prepMinutes: recipeProduct.prepMinutes,
         stationId: recipeProduct.stationId,
         available: recipeProduct.available,
+        isManualAvailable:
+          recipeProduct.isManualAvailable !== undefined
+            ? recipeProduct.isManualAvailable
+            : recipeProduct.available,
         active: recipeProduct.active,
         popular: recipeProduct.popular,
         modifiers: recipeProduct.modifiers || [],
@@ -425,8 +482,11 @@ export function InventoryTab({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {stockStats.lowOrOutList.map((ing) => {
-                  const isOut = ing.stockQty <= 0;
+                  const st = getIngStatus(ing);
+                  const isOut = st === 'out';
                   const unitLabel = INGREDIENT_UNIT_LABELS[ing.unit];
+                  const yields = ingredientYieldsMap.get(ing.id) || [];
+                  const blockedProducts = yields.filter((y) => y.maxPortions <= 0).map((y) => y.productName);
                   const recommended = Math.max(
                     ing.unit === 'g' || ing.unit === 'ml' ? 500 : 10,
                     Math.ceil((ing.minStockQty * 2 - ing.stockQty) * 100) / 100,
@@ -449,7 +509,11 @@ export function InventoryTab({
                               isOut ? 'text-red-700' : 'text-amber-700'
                             }`}
                           >
-                            {isOut ? 'Tugagan' : 'Kam qoldi'}
+                            {isOut
+                              ? ing.stockQty <= 0
+                                ? 'Tugagan'
+                                : '1 porsiyaga yetmaydi'
+                              : 'Kam qoldi'}
                           </span>
                         </div>
                         <p className="text-xs font-mono-num text-slate-600 mt-0.5">
@@ -459,6 +523,11 @@ export function InventoryTab({
                           </strong>{' '}
                           · Me’yor: {ing.minStockQty} {unitLabel}
                         </p>
+                        {blockedProducts.length > 0 && (
+                          <p className="text-[11px] font-semibold text-red-700 mt-0.5 truncate">
+                            To‘xtatilgan taomlar: {blockedProducts.join(', ')}
+                          </p>
+                        )}
                       </div>
 
                       <button
@@ -558,6 +627,7 @@ export function InventoryTab({
                   <th className="py-3 px-4 font-semibold">Holat</th>
                   <th className="py-3 px-4 font-semibold">Qoldiq darajasi</th>
                   <th className="py-3 px-4 font-semibold text-right">Joriy qoldiq</th>
+                  <th className="py-3 px-4 font-semibold">Nechta tayyorlashga yetadi</th>
                   <th className="py-3 px-4 font-semibold text-right">Min. me’yor</th>
                   <th className="py-3 px-4 font-semibold text-right">Narx / Qiymat</th>
                   <th className="py-3 px-4 font-semibold text-right">Amallar</th>
@@ -565,15 +635,26 @@ export function InventoryTab({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredIngredients.map((ing) => {
-                  const isOut = ing.stockQty <= 0;
-                  const isLow = !isOut && ing.stockQty <= ing.minStockQty;
+                  const st = getIngStatus(ing);
+                  const isOut = st === 'out';
+                  const isLow = st === 'low';
+                  const yields = ingredientYieldsMap.get(ing.id) || [];
                   const scaleBase = Math.max(ing.minStockQty * 2, ing.stockQty, 1);
                   const fillPct = Math.max(0, Math.min(100, Math.round((ing.stockQty / scaleBase) * 100)));
                   const totalWorth =
                     ing.costPerUnit && ing.stockQty > 0 ? ing.costPerUnit * ing.stockQty : 0;
 
                   return (
-                    <tr key={ing.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={ing.id}
+                      className={
+                        isOut
+                          ? 'bg-red-50/40 hover:bg-red-50/70'
+                          : isLow
+                            ? 'bg-amber-50/40 hover:bg-amber-50/70'
+                            : 'hover:bg-slate-50/70'
+                      }
+                    >
                       <td className="py-3 px-4">
                         <p className="font-semibold text-slate-900">{ing.name}</p>
                         <p className="text-xs text-slate-500">{ing.supplierName || '—'}</p>
@@ -584,16 +665,22 @@ export function InventoryTab({
                           className={`text-xs font-bold ${
                             isOut
                               ? 'text-red-700'
-                              : isLow
-                                ? 'text-amber-700'
-                                : 'text-emerald-700'
+                                : isLow
+                                  ? 'text-amber-700'
+                                  : 'text-emerald-700'
                           }`}
                         >
-                          {isOut ? 'Tugagan' : isLow ? 'Kam qoldi' : 'Yetarli'}
+                          {isOut
+                            ? ing.stockQty <= 0
+                              ? 'Tugagan'
+                              : 'Yetmaydi'
+                            : isLow
+                              ? 'Kam qoldi'
+                              : 'Yetarli'}
                         </span>
                       </td>
 
-                      <td className="py-3 px-4 min-w-[130px]">
+                      <td className="py-3 px-4 min-w-[120px]">
                         <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all ${
@@ -603,7 +690,7 @@ export function InventoryTab({
                                   ? 'bg-amber-500'
                                   : 'bg-emerald-600'
                             }`}
-                            style={{ width: `${Math.max(isOut ? 0 : 6, fillPct)}%` }}
+                            style={{ width: `${Math.max(ing.stockQty <= 0 ? 0 : 6, fillPct)}%` }}
                           />
                         </div>
                       </td>
@@ -618,6 +705,36 @@ export function InventoryTab({
                         }`}
                       >
                         {ing.stockQty} {INGREDIENT_UNIT_LABELS[ing.unit]}
+                      </td>
+
+                      <td className="py-3 px-4 text-xs font-mono-num min-w-[180px]">
+                        {yields.length === 0 ? (
+                          <span className="text-slate-400">Retseptga biriktirilmagan</span>
+                        ) : (
+                          <div className="space-y-0.5">
+                            {yields.slice(0, 3).map((y) => (
+                              <p
+                                key={y.productId}
+                                className={
+                                  y.maxPortions <= 0
+                                    ? 'text-red-700 font-bold'
+                                    : y.maxPortions <= 10
+                                      ? 'text-amber-700 font-semibold'
+                                      : 'text-slate-700'
+                                }
+                              >
+                                {y.maxPortions <= 0
+                                  ? `0 ta ${y.productName} (yetmaydi)`
+                                  : `~${y.maxPortions} ta ${y.productName}`}
+                              </p>
+                            ))}
+                            {yields.length > 3 && (
+                              <p className="text-[11px] text-slate-400">
+                                +{yields.length - 3} ta boshqa taom
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </td>
 
                       <td className="py-3 px-4 text-right font-mono-num text-xs text-slate-500 whitespace-nowrap">
@@ -844,7 +961,8 @@ export function InventoryTab({
               [
                 ['all', 'Barchasi'],
                 ['in', 'Kirimlar'],
-                ['out', 'Buyurtma sarflari'],
+                ['out', 'Sarflar'],
+                ['restore', 'Qaytarilganlar'],
                 ['adjust', 'Tahrirlar'],
               ] as const
             ).map(([k, lbl]) => (
@@ -893,6 +1011,10 @@ export function InventoryTab({
                         <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
                           <ArrowDownLeft className="w-3.5 h-3.5" /> Kirim
                         </span>
+                      ) : m.type === 'restore' ? (
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#254432]">
+                          <ArrowDownLeft className="w-3.5 h-3.5" /> Qaytarildi
+                        </span>
                       ) : m.type === 'out' ? (
                         <span className="inline-flex items-center gap-1 font-semibold text-red-700">
                           <ArrowUpRight className="w-3.5 h-3.5" /> Sarf
@@ -903,14 +1025,14 @@ export function InventoryTab({
                     </td>
                     <td
                       className={`py-2.5 px-3 text-right font-mono-num font-bold whitespace-nowrap ${
-                        m.type === 'in'
+                        m.type === 'in' || m.type === 'restore'
                           ? 'text-emerald-700'
                           : m.type === 'out'
                             ? 'text-red-700'
                             : 'text-amber-700'
                       }`}
                     >
-                      {m.type === 'in' ? '+' : m.type === 'out' ? '-' : ''}
+                      {m.type === 'in' || m.type === 'restore' ? '+' : m.type === 'out' ? '-' : ''}
                       {m.qty} {m.unit}
                     </td>
                     <td className="py-2.5 px-3 text-slate-600">

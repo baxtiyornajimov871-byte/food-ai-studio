@@ -464,6 +464,7 @@ export async function saveProduct(
     prepMinutes: number;
     stationId?: string;
     available: boolean;
+    isManualAvailable?: boolean;
     active: boolean;
     popular: boolean;
     modifiers: ProductModifier[];

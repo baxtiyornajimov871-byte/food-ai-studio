@@ -47,6 +47,7 @@ export function WaiterView({
   const [cart, setCart] = useState<CartDraftItem[]>([]);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [waiterError, setWaiterError] = useState<string | null>(null);
 
   const activeOrdersByTable = useMemo(() => {
     const map = new Map<string, Order[]>();
@@ -66,24 +67,56 @@ export function WaiterView({
     [products, catId],
   );
 
+  const isProductOrderable = (p: Product) =>
+    p.isOrderable !== undefined ? p.isOrderable : p.available;
+
+  const liveProductMap = useMemo(() => {
+    const map = new Map<string, Product>();
+    products.forEach((p) => map.set(p.id, p));
+    return map;
+  }, [products]);
+
   const addCart = (product: Product) => {
-    if (!product.available) return;
+    const live = liveProductMap.get(product.id) || product;
+    if (!isProductOrderable(live)) return;
+    setWaiterError(null);
     setCart((prev) => {
-      const idx = prev.findIndex((x) => x.product.id === product.id);
+      const idx = prev.findIndex((x) => x.product.id === live.id);
+      const currentQty = idx >= 0 ? prev[idx].qty : 0;
+      if (
+        typeof live.maxProducibleCount === 'number' &&
+        currentQty + 1 > live.maxProducibleCount
+      ) {
+        setWaiterError(
+          `"${live.name}" uchun omborda ko‘pi bilan ${live.maxProducibleCount} dona zaxira qolgan.`,
+        );
+        return prev;
+      }
       if (idx >= 0) {
         const next = [...prev];
         next[idx] = { ...next[idx], qty: next[idx].qty + 1 };
         return next;
       }
-      return [...prev, { product, qty: 1, modifiers: [] }];
+      return [...prev, { product: live, qty: 1, modifiers: [] }];
     });
   };
 
   const updateQty = (idx: number, delta: number) => {
+    setWaiterError(null);
     setCart((prev) => {
       const next = [...prev];
       if (!next[idx]) return prev;
+      const live = liveProductMap.get(next[idx].product.id) || next[idx].product;
       const q = next[idx].qty + delta;
+      if (delta > 0) {
+        if (!isProductOrderable(live)) return prev;
+        if (typeof live.maxProducibleCount === 'number' && q > live.maxProducibleCount) {
+          setWaiterError(
+            `"${live.name}" uchun omborda ko‘pi bilan ${live.maxProducibleCount} dona zaxira qolgan.`,
+          );
+          return prev;
+        }
+      }
       if (q <= 0) next.splice(idx, 1);
       else next[idx] = { ...next[idx], qty: q };
       return next;
@@ -92,7 +125,19 @@ export function WaiterView({
 
   const handleSubmitWaiterOrder = async () => {
     if (!creatingOrderFor || !cart.length || submitting) return;
+    const blocked = cart.find((item) => {
+      const live = liveProductMap.get(item.product.id) || item.product;
+      return !isProductOrderable(live);
+    });
+    if (blocked) {
+      setWaiterError(
+        `"${blocked.product.name}" omborda tugagan. Iltimos, ro‘yxatdan olib tashlang.`,
+      );
+      return;
+    }
+
     setSubmitting(true);
+    setWaiterError(null);
     try {
       await submitUnifiedOrder({
         restaurant,
@@ -111,6 +156,8 @@ export function WaiterView({
       setNote('');
       setCreatingOrderFor(null);
       setSelectedTable(creatingOrderFor);
+    } catch (err) {
+      setWaiterError(err instanceof Error ? err.message : 'Buyurtma yuborishda xatolik.');
     } finally {
       setSubmitting(false);
     }
@@ -215,6 +262,7 @@ export function WaiterView({
                     onClick={() => {
                       setCreatingOrderFor(t);
                       setCart([]);
+                      setWaiterError(null);
                     }}
                     className="flex-1 py-2 px-3 rounded-lg bg-[#254432] text-white text-xs font-semibold hover:bg-[#1B3325] disabled:bg-slate-200 disabled:text-slate-400 whitespace-nowrap"
                   >
@@ -366,18 +414,42 @@ export function WaiterView({
                       typeof p.discountPrice === 'number' && p.discountPrice > 0
                         ? p.discountPrice
                         : p.price;
+                    const orderable = isProductOrderable(p);
+                    const blocker =
+                      p.isOutOfStockByRecipe && p.blockingIngredients?.length
+                        ? p.blockingIngredients[0]
+                        : null;
                     return (
                       <button
                         key={p.id}
                         type="button"
-                        disabled={!p.available}
+                        disabled={!orderable}
                         onClick={() => addCart(p)}
-                        className="p-3 rounded-xl border border-slate-200 text-left hover:border-[#254432] disabled:opacity-45"
+                        className={`p-3 rounded-xl border text-left transition-colors ${
+                          orderable
+                            ? 'border-slate-200 hover:border-[#254432]'
+                            : 'border-red-200 bg-red-50/40 opacity-65 cursor-not-allowed'
+                        }`}
                       >
                         <p className="text-sm font-bold text-slate-900 line-clamp-1">{p.name}</p>
-                        <p className="text-xs font-mono-num text-[#254432] font-semibold mt-1">
-                          {formatUzs(price)}
-                        </p>
+                        <div className="flex items-center justify-between gap-2 mt-1">
+                          <p className="text-xs font-mono-num text-[#254432] font-semibold">
+                            {formatUzs(price)}
+                          </p>
+                          {!orderable ? (
+                            <span className="text-[11px] font-bold text-red-700">
+                              {blocker ? `Tugagan (${blocker})` : 'Tugagan'}
+                            </span>
+                          ) : typeof p.maxProducibleCount === 'number' ? (
+                            <span
+                              className={`text-[11px] font-mono-num ${
+                                p.maxProducibleCount <= 5 ? 'text-amber-700' : 'text-slate-500'
+                              }`}
+                            >
+                              {p.maxProducibleCount} ta
+                            </span>
+                          ) : null}
+                        </div>
                       </button>
                     );
                   })}
@@ -387,6 +459,11 @@ export function WaiterView({
               <div className="md:col-span-5 p-5 flex flex-col justify-between gap-4 bg-slate-50/70">
                 <div className="space-y-3">
                   <h4 className="text-sm font-bold text-slate-900">Tanlangan taomlar</h4>
+                  {waiterError && (
+                    <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                      {waiterError}
+                    </div>
+                  )}
                   {cart.length === 0 ? (
                     <p className="text-xs text-slate-500 py-8 text-center border border-dashed border-slate-200 rounded-xl">
                       Menyudan taom tanlang

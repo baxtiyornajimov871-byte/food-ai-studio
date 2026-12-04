@@ -240,6 +240,120 @@ function loadStore(): FoodStore {
 
 const store: FoodStore = loadStore();
 
+function recomputeRestaurantInventoryState(rid: string): void {
+  const restIngredients = store.ingredients.filter((i) => i.restaurantId === rid);
+  const restProducts = store.products.filter((p) => p.restaurantId === rid);
+
+  const ingMap = new Map<string, StoredRecord>();
+  for (const ing of restIngredients) {
+    ingMap.set(ing.id, ing);
+  }
+
+  for (const prod of restProducts) {
+    const isManualAvailable =
+      typeof prod.isManualAvailable === 'boolean'
+        ? prod.isManualAvailable
+        : prod.available !== false;
+    prod.isManualAvailable = isManualAvailable;
+
+    const recipe = Array.isArray(prod.recipe)
+      ? (prod.recipe as Array<Record<string, unknown>>).filter(
+          (r) => r && r.ingredientId && Number(r.qty) > 0,
+        )
+      : [];
+
+    if (recipe.length === 0) {
+      prod.maxProducibleCount = null;
+      prod.blockingIngredients = [];
+      prod.isOutOfStockByRecipe = false;
+      prod.isOrderable = isManualAvailable;
+      prod.available = isManualAvailable;
+    } else {
+      let minPossible = Infinity;
+      const blocking: string[] = [];
+
+      for (const rec of recipe) {
+        const ingId = String(rec.ingredientId);
+        const ing = ingMap.get(ingId);
+        const reqQty = Number(rec.qty || 0);
+        const stockQty = ing ? Math.max(0, Number(ing.stockQty || 0)) : 0;
+        const possible = reqQty > 0 ? Math.floor((stockQty + 1e-9) / reqQty) : 0;
+
+        if (!ing || stockQty + 1e-9 < reqQty || possible <= 0) {
+          const ingLabel = String(ing?.name || rec.ingredientName || 'Masalliq');
+          if (!blocking.includes(ingLabel)) {
+            blocking.push(ingLabel);
+          }
+        }
+        if (possible < minPossible) {
+          minPossible = possible;
+        }
+      }
+
+      const maxProducible = minPossible === Infinity ? 0 : Math.max(0, minPossible);
+      const isOutByRecipe = maxProducible <= 0 || blocking.length > 0;
+      const isOrderable = isManualAvailable && !isOutByRecipe;
+
+      prod.maxProducibleCount = maxProducible;
+      prod.blockingIngredients = blocking;
+      prod.isOutOfStockByRecipe = isOutByRecipe;
+      prod.isOrderable = isOrderable;
+      prod.available = isOrderable;
+    }
+  }
+
+  for (const ing of restIngredients) {
+    const stockQty = Math.max(0, Math.round(Number(ing.stockQty || 0) * 100) / 100);
+    const minStockQty = Math.max(0, Math.round(Number(ing.minStockQty || 0) * 100) / 100);
+    ing.stockQty = stockQty;
+    ing.minStockQty = minStockQty;
+    ing.currentStock = stockQty;
+    ing.minStock = minStockQty;
+
+    const yields: Array<{
+      productId: string;
+      productName: string;
+      qtyPerUnit: number;
+      maxPortions: number;
+    }> = [];
+
+    for (const prod of restProducts) {
+      const recipe = Array.isArray(prod.recipe)
+        ? (prod.recipe as Array<Record<string, unknown>>)
+        : [];
+      const match = recipe.find((r) => String(r.ingredientId) === ing.id && Number(r.qty) > 0);
+      if (match) {
+        const qtyPerUnit = Number(match.qty);
+        yields.push({
+          productId: prod.id,
+          productName: String(prod.name || 'Mahsulot'),
+          qtyPerUnit,
+          maxPortions: Math.floor((stockQty + 1e-9) / qtyPerUnit),
+        });
+      }
+    }
+
+    const insufficientForRecipe = yields.some((y) => y.maxPortions <= 0);
+    let status: 'ok' | 'low' | 'out' = 'ok';
+    if (stockQty <= 0 || insufficientForRecipe) {
+      status = 'out';
+    } else if (stockQty <= minStockQty) {
+      status = 'low';
+    }
+
+    ing.status = status;
+    ing.yields = yields;
+  }
+}
+
+function recomputeAllRestaurantsInventoryState(): void {
+  for (const rest of store.restaurants) {
+    recomputeRestaurantInventoryState(rest.id);
+  }
+}
+
+recomputeAllRestaurantsInventoryState();
+
 function saveStore(): void {
   ensureDataDir();
   const tmp = `${STORE_PATH}.tmp`;
@@ -914,6 +1028,8 @@ function seedDemoRestaurant(params: {
     createdAt: now,
   });
 
+  recomputeRestaurantInventoryState(restaurantId);
+
   return restaurantId;
 }
 
@@ -1301,6 +1417,7 @@ async function startServer() {
     requireRestaurantAccess,
     (req, res) => {
       const rid = req.params.restaurantId;
+      recomputeRestaurantInventoryState(rid);
       res.json({
         stations: store.stations
           .filter((s) => s.restaurantId === rid)
@@ -1498,12 +1615,20 @@ async function startServer() {
             }))
         : [];
 
+      const manualFlag =
+        typeof body.isManualAvailable === 'boolean'
+          ? body.isManualAvailable
+          : existing && existing.isOutOfStockByRecipe && body.available === false
+            ? Boolean(existing.isManualAvailable)
+            : Boolean(body.available);
+
       if (existing) {
         existing.categoryId = cleanStr(body.categoryId, 128);
         existing.name = cleanStr(body.name, 120);
         existing.price = Math.max(0, Number(body.price) || 0);
         existing.prepMinutes = Math.max(1, Math.min(240, Number(body.prepMinutes) || 10));
-        existing.available = Boolean(body.available);
+        existing.isManualAvailable = manualFlag;
+        existing.available = manualFlag;
         existing.active = Boolean(body.active);
         existing.popular = Boolean(body.popular);
         existing.modifiers = Array.isArray(body.modifiers) ? body.modifiers.slice(0, 20) : [];
@@ -1532,7 +1657,8 @@ async function startServer() {
           ...(imageUrl ? { imageUrl } : {}),
           prepMinutes: Math.max(1, Math.min(240, Number(body.prepMinutes) || 10)),
           ...(stationId ? { stationId } : {}),
-          available: Boolean(body.available),
+          isManualAvailable: manualFlag,
+          available: manualFlag,
           active: Boolean(body.active),
           popular: Boolean(body.popular),
           modifiers: Array.isArray(body.modifiers) ? body.modifiers.slice(0, 20) : [],
@@ -1541,6 +1667,7 @@ async function startServer() {
           updatedAt: now,
         });
       }
+      recomputeRestaurantInventoryState(rid);
       saveStore();
       broadcastChange(rid);
       res.json({ id });
@@ -1559,11 +1686,22 @@ async function startServer() {
         res.status(404).json({ error: 'Mahsulot topilmadi.' });
         return;
       }
-      prod.available = !prod.available;
+      const currentManual =
+        typeof prod.isManualAvailable === 'boolean'
+          ? prod.isManualAvailable
+          : prod.available !== false;
+      prod.isManualAvailable = !currentManual;
       prod.updatedAt = Date.now();
+      recomputeRestaurantInventoryState(rid);
       saveStore();
       broadcastChange(rid);
-      res.json({ ok: true });
+      res.json({
+        ok: true,
+        isManualAvailable: prod.isManualAvailable,
+        isOutOfStockByRecipe: prod.isOutOfStockByRecipe,
+        isOrderable: prod.isOrderable,
+        available: prod.available,
+      });
     },
   );
 
@@ -1575,6 +1713,7 @@ async function startServer() {
       store.products = store.products.filter(
         (p) => !(p.restaurantId === rid && p.id === req.params.productId),
       );
+      recomputeRestaurantInventoryState(rid);
       saveStore();
       broadcastChange(rid);
       res.json({ ok: true });
@@ -1856,6 +1995,7 @@ async function startServer() {
         }
       }
 
+      recomputeRestaurantInventoryState(rid);
       saveStore();
       broadcastChange(rid);
       res.json({ id });
@@ -1910,6 +2050,7 @@ async function startServer() {
         createdAt: now,
       });
 
+      recomputeRestaurantInventoryState(rid);
       saveStore();
       broadcastChange(rid);
       res.json({ ok: true, stockQty: ing.stockQty });
@@ -1959,6 +2100,7 @@ async function startServer() {
         createdAt: now,
       });
 
+      recomputeRestaurantInventoryState(rid);
       saveStore();
       broadcastChange(rid);
       res.json({ ok: true, stockQty: ing.stockQty });
@@ -1981,6 +2123,7 @@ async function startServer() {
           );
         }
       });
+      recomputeRestaurantInventoryState(rid);
       saveStore();
       broadcastChange(rid);
       res.json({ ok: true });
@@ -2037,6 +2180,77 @@ async function startServer() {
     const rawItems = Array.isArray(body.items) ? body.items : [];
     if (rawItems.length === 0) {
       throw new Error('Buyurtma tarkibi bo‘sh.');
+    }
+
+    recomputeRestaurantInventoryState(rid);
+
+    // Pre-validate item availability and cumulative warehouse stock sufficiency
+    const ingredientDemand = new Map<string, { demand: number; name: string; unit: string }>();
+    const productQtyTotals = new Map<string, number>();
+
+    for (const entry of rawItems.slice(0, 50) as Array<Record<string, unknown>>) {
+      const prodObj = (entry.product as Record<string, unknown>) || entry;
+      const productId = cleanStr(prodObj.id || entry.productId, 128);
+      const itemQty = Math.max(1, Math.min(99, Number(entry.qty) || 1));
+      const catalogProd = store.products.find(
+        (p) => p.restaurantId === rid && p.id === productId,
+      );
+
+      if (!catalogProd || catalogProd.active === false) {
+        throw new Error(`"${cleanStr(prodObj.name || 'Mahsulot', 120)}" menyuda faol emas.`);
+      }
+
+      if (catalogProd.isOrderable === false || catalogProd.available === false) {
+        const blockers = Array.isArray(catalogProd.blockingIngredients)
+          ? (catalogProd.blockingIngredients as string[])
+          : [];
+        if (catalogProd.isOutOfStockByRecipe && blockers.length > 0) {
+          throw new Error(
+            `"${catalogProd.name}" vaqtincha tugagan (omborda yetarli emas: ${blockers.join(', ')}).`,
+          );
+        }
+        throw new Error(`"${catalogProd.name}" hozirda buyurtma uchun mavjud emas.`);
+      }
+
+      const nextProdTotal = (productQtyTotals.get(productId) || 0) + itemQty;
+      productQtyTotals.set(productId, nextProdTotal);
+
+      if (
+        typeof catalogProd.maxProducibleCount === 'number' &&
+        nextProdTotal > catalogProd.maxProducibleCount
+      ) {
+        throw new Error(
+          `"${catalogProd.name}" uchun omborda ko‘pi bilan ${catalogProd.maxProducibleCount} dona zaxira qolgan.`,
+        );
+      }
+
+      const recipeList = Array.isArray(catalogProd.recipe)
+        ? (catalogProd.recipe as Array<Record<string, unknown>>)
+        : [];
+      for (const rec of recipeList) {
+        const reqPerUnit = Number(rec.qty || 0);
+        if (reqPerUnit <= 0) continue;
+        const ingId = String(rec.ingredientId);
+        const prev = ingredientDemand.get(ingId);
+        const addDemand = Math.round(reqPerUnit * itemQty * 100) / 100;
+        ingredientDemand.set(ingId, {
+          demand: Math.round(((prev?.demand || 0) + addDemand) * 100) / 100,
+          name: String(rec.ingredientName || prev?.name || 'Masalliq'),
+          unit: String(rec.unit || prev?.unit || ''),
+        });
+      }
+    }
+
+    for (const [ingId, reqInfo] of ingredientDemand.entries()) {
+      const ing = store.ingredients.find((x) => x.restaurantId === rid && x.id === ingId);
+      const avail = ing ? Math.max(0, Number(ing.stockQty || 0)) : 0;
+      if (!ing || avail + 1e-9 < reqInfo.demand) {
+        throw new Error(
+          `Omborda "${ing?.name || reqInfo.name}" yetarli emas (kerak: ${reqInfo.demand} ${
+            ing?.unit || reqInfo.unit
+          }, qoldiq: ${avail} ${ing?.unit || reqInfo.unit}).`,
+        );
+      }
     }
 
     const kassaStationId = cleanStr(body.kassaStationId, 128);
@@ -2248,6 +2462,7 @@ async function startServer() {
       });
     }
 
+    recomputeRestaurantInventoryState(rid);
     saveStore();
     broadcastChange(rid);
     return { orderId, orderNumber };
@@ -2482,7 +2697,7 @@ async function startServer() {
               ingredientId: ing.id,
               ingredientName: ing.name,
               unit: ing.unit,
-              type: 'in',
+              type: 'restore',
               qty: restoreQty,
               orderId: oid,
               orderNumber: String(order.orderNumber),
@@ -2492,6 +2707,7 @@ async function startServer() {
             });
           }
         });
+        recomputeRestaurantInventoryState(rid);
       }
 
       const ticket = store.orderTickets.find((t) => t.restaurantId === rid && t.id === oid);
@@ -2604,6 +2820,7 @@ async function startServer() {
       res.status(404).json({ error: 'Restoran topilmadi.' });
       return;
     }
+    recomputeRestaurantInventoryState(rid);
     res.json({
       categories: store.categories
         .filter((c) => c.restaurantId === rid && c.active === true)

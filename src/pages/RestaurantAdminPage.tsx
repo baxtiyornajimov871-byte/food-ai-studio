@@ -331,7 +331,7 @@ export function RestaurantAdminPage({
   const lowStockIngredients = useMemo(
     () =>
       ingredients
-        .filter((i) => i.stockQty <= i.minStockQty)
+        .filter((i) => i.status === 'out' || i.status === 'low' || i.stockQty <= i.minStockQty)
         .sort((a, b) => a.stockQty - b.stockQty),
     [ingredients],
   );
@@ -1004,10 +1004,17 @@ export function RestaurantAdminPage({
                   <div className="space-y-3">
                     {products.map((p) => {
                       const cat = categories.find((c) => c.id === p.categoryId);
+                      const isManualOn =
+                        p.isManualAvailable !== undefined ? p.isManualAvailable : p.available;
+                      const isBlockedByStock = Boolean(p.isOutOfStockByRecipe);
+                      const isOrderable = p.isOrderable !== undefined ? p.isOrderable : p.available;
+
                       return (
                         <div
                           key={p.id}
-                          className="p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-4"
+                          className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-4 ${
+                            isBlockedByStock ? 'border-red-200 bg-red-50/30' : 'border-slate-200'
+                          }`}
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div className="w-14 h-12 rounded-lg overflow-hidden bg-slate-100 shrink-0">
@@ -1018,7 +1025,24 @@ export function RestaurantAdminPage({
                               />
                             </div>
                             <div className="min-w-0">
-                              <p className="text-sm font-bold text-slate-900 truncate">{p.name}</p>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm font-bold text-slate-900 truncate">{p.name}</p>
+                                {typeof p.maxProducibleCount === 'number' && (
+                                  <span
+                                    className={`text-[11px] font-mono-num font-bold ${
+                                      p.maxProducibleCount <= 0
+                                        ? 'text-red-700'
+                                        : p.maxProducibleCount <= 5
+                                          ? 'text-amber-700'
+                                          : 'text-emerald-700'
+                                    }`}
+                                  >
+                                    {p.maxProducibleCount <= 0
+                                      ? '0 ta chiqadi'
+                                      : `~${p.maxProducibleCount} ta chiqadi`}
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-xs text-slate-500 font-mono-num">
                                 {cat?.name || 'Turkum'} · {formatUzs(p.price)}
                                 {p.discountPrice ? ` → ${formatUzs(p.discountPrice)}` : ''} ·{' '}
@@ -1031,6 +1055,12 @@ export function RestaurantAdminPage({
                                       .join(', ')}`
                                   : 'Ombor retsepti biriktirilmagan'}
                               </p>
+                              {isBlockedByStock && (
+                                <p className="text-[11px] font-semibold text-red-700 mt-0.5">
+                                  Buyurtma tugmalari avtomatik o‘chirilgan — omborda tugagan:{' '}
+                                  {p.blockingIngredients?.join(', ') || 'masalliq'}
+                                </p>
+                              )}
                             </div>
                           </div>
 
@@ -1038,13 +1068,20 @@ export function RestaurantAdminPage({
                             <button
                               type="button"
                               onClick={() => toggleProductAvailability(restaurant.id, p)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
-                                p.available
-                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                  : 'border-amber-200 bg-amber-50 text-amber-700'
+                              title="Qo‘lda yoqish/o‘chirish holati"
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border whitespace-nowrap ${
+                                !isOrderable && isBlockedByStock
+                                  ? 'border-red-200 bg-red-50 text-red-700'
+                                  : isManualOn
+                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                    : 'border-amber-200 bg-amber-50 text-amber-700'
                               }`}
                             >
-                              {p.available ? 'Mavjud' : 'Tugagan'}
+                              {!isOrderable && isBlockedByStock
+                                ? 'Omborda tugagan (Avto-o‘chgan)'
+                                : isManualOn
+                                  ? 'Mavjud'
+                                  : 'Qo‘lda o‘chirilgan'}
                             </button>
                             <button
                               type="button"
@@ -1766,7 +1803,9 @@ export function RestaurantAdminPage({
                 imageUrl: productModal.imageUrl,
                 prepMinutes: Number(productModal.prepMinutes) || 10,
                 stationId: productModal.stationId,
-                available: productModal.available !== false,
+                available: (productModal.isManualAvailable ?? productModal.available) !== false,
+                isManualAvailable:
+                  (productModal.isManualAvailable ?? productModal.available) !== false,
                 active: productModal.active !== false,
                 popular: Boolean(productModal.popular),
                 modifiers: productModal.modifiers || [],
@@ -2041,12 +2080,16 @@ export function RestaurantAdminPage({
               <label className="flex items-center gap-1.5">
                 <input
                   type="checkbox"
-                  checked={productModal.available !== false}
+                  checked={(productModal.isManualAvailable ?? productModal.available) !== false}
                   onChange={(e) =>
-                    setProductModal({ ...productModal, available: e.target.checked })
+                    setProductModal({
+                      ...productModal,
+                      isManualAvailable: e.target.checked,
+                      available: e.target.checked,
+                    })
                   }
                 />
-                Mavjud
+                Mavjud (qo‘lda yoqish)
               </label>
               <label className="flex items-center gap-1.5">
                 <input

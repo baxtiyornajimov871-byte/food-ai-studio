@@ -71,6 +71,7 @@ export function CashierPosView({
   const [posMarkPaid, setPosMarkPaid] = useState(true);
   const [posSubmitting, setPosSubmitting] = useState(false);
   const [posNotice, setPosNotice] = useState<string | null>(null);
+  const [posError, setPosError] = useState<string | null>(null);
 
   // Payment modal state
   const [payModalOrder, setPayModalOrder] = useState<Order | null>(null);
@@ -107,24 +108,56 @@ export function CashierPosView({
     return sub + (posOrderType === 'delivery' && posCart.length > 0 ? 12000 : 0);
   }, [posCart, posOrderType]);
 
+  const isProductOrderable = (p: Product) =>
+    p.isOrderable !== undefined ? p.isOrderable : p.available;
+
+  const liveProductMap = useMemo(() => {
+    const map = new Map<string, Product>();
+    products.forEach((p) => map.set(p.id, p));
+    return map;
+  }, [products]);
+
   const addToPosCart = (product: Product) => {
-    if (!product.available) return;
+    const live = liveProductMap.get(product.id) || product;
+    if (!isProductOrderable(live)) return;
+    setPosError(null);
     setPosCart((prev) => {
-      const idx = prev.findIndex((x) => x.product.id === product.id);
+      const idx = prev.findIndex((x) => x.product.id === live.id);
+      const currentQty = idx >= 0 ? prev[idx].qty : 0;
+      if (
+        typeof live.maxProducibleCount === 'number' &&
+        currentQty + 1 > live.maxProducibleCount
+      ) {
+        setPosError(
+          `"${live.name}" uchun omborda ko‘pi bilan ${live.maxProducibleCount} dona zaxira qolgan.`,
+        );
+        return prev;
+      }
       if (idx >= 0) {
         const next = [...prev];
         next[idx] = { ...next[idx], qty: next[idx].qty + 1 };
         return next;
       }
-      return [...prev, { product, qty: 1, modifiers: [] }];
+      return [...prev, { product: live, qty: 1, modifiers: [] }];
     });
   };
 
   const updatePosQty = (idx: number, delta: number) => {
+    setPosError(null);
     setPosCart((prev) => {
       const next = [...prev];
       if (!next[idx]) return prev;
+      const live = liveProductMap.get(next[idx].product.id) || next[idx].product;
       const q = next[idx].qty + delta;
+      if (delta > 0) {
+        if (!isProductOrderable(live)) return prev;
+        if (typeof live.maxProducibleCount === 'number' && q > live.maxProducibleCount) {
+          setPosError(
+            `"${live.name}" uchun omborda ko‘pi bilan ${live.maxProducibleCount} dona zaxira qolgan.`,
+          );
+          return prev;
+        }
+      }
       if (q <= 0) next.splice(idx, 1);
       else next[idx] = { ...next[idx], qty: q };
       return next;
@@ -133,8 +166,20 @@ export function CashierPosView({
 
   const handlePosSubmit = async () => {
     if (!posCart.length || posSubmitting) return;
+    const blocked = posCart.find((item) => {
+      const live = liveProductMap.get(item.product.id) || item.product;
+      return !isProductOrderable(live);
+    });
+    if (blocked) {
+      setPosError(
+        `"${blocked.product.name}" omborda tugagan. Iltimos, savatdan olib tashlang.`,
+      );
+      return;
+    }
+
     setPosSubmitting(true);
     setPosNotice(null);
+    setPosError(null);
     try {
       const tbl = tables.find((t) => t.id === posTableId) || null;
       const res = await submitUnifiedOrder({
@@ -153,6 +198,8 @@ export function CashierPosView({
       });
       setPosCart([]);
       setPosNotice(`Buyurtma ${res.orderNumber} yaratildi va ish bo‘limlariga yuborildi.`);
+    } catch (err) {
+      setPosError(err instanceof Error ? err.message : 'Buyurtmani saqlashda xatolik.');
     } finally {
       setPosSubmitting(false);
     }
@@ -531,24 +578,47 @@ export function CashierPosView({
                   typeof p.discountPrice === 'number' && p.discountPrice > 0
                     ? p.discountPrice
                     : p.price;
+                const orderable = isProductOrderable(p);
+                const blockerText =
+                  p.isOutOfStockByRecipe && p.blockingIngredients?.length
+                    ? p.blockingIngredients[0]
+                    : null;
                 return (
                   <button
                     key={p.id}
                     type="button"
-                    disabled={!p.available}
+                    disabled={!orderable}
                     onClick={() => addToPosCart(p)}
                     className={`p-3.5 rounded-xl border text-left flex flex-col justify-between min-h-[104px] transition-colors ${
-                      p.available
+                      orderable
                         ? 'border-slate-200 bg-slate-50/70 hover:border-[#254432] hover:bg-[#EDF4EB]/50'
-                        : 'border-slate-100 bg-slate-50 opacity-50 cursor-not-allowed'
+                        : 'border-red-200 bg-red-50/40 opacity-65 cursor-not-allowed'
                     }`}
                   >
-                    <span className="text-sm font-bold text-slate-900 line-clamp-2">{p.name}</span>
-                    <div className="mt-3 flex items-center justify-between">
+                    <div>
+                      <span className="text-sm font-bold text-slate-900 line-clamp-2">{p.name}</span>
+                      {!orderable && blockerText && (
+                        <p className="text-[11px] text-red-700 mt-1 line-clamp-1">
+                          Tugagan: {blockerText}
+                        </p>
+                      )}
+                      {orderable && typeof p.maxProducibleCount === 'number' && (
+                        <p
+                          className={`text-[11px] font-mono-num mt-1 ${
+                            p.maxProducibleCount <= 5 ? 'text-amber-700 font-semibold' : 'text-slate-500'
+                          }`}
+                        >
+                          Zaxira: {p.maxProducibleCount} ta
+                        </p>
+                      )}
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2">
                       <span className="font-mono-num text-xs font-bold text-[#254432]">
                         {formatUzs(price)}
                       </span>
-                      {!p.available && <span className="text-[11px] text-red-700">Tugagan</span>}
+                      {!orderable && (
+                        <span className="text-[11px] font-bold text-red-700">Tugagan</span>
+                      )}
                     </div>
                   </button>
                 );
@@ -567,6 +637,11 @@ export function CashierPosView({
             {posNotice && (
               <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
                 {posNotice}
+              </div>
+            )}
+            {posError && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                {posError}
               </div>
             )}
 

@@ -150,8 +150,32 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
     });
   }, [products, activeCatId, searchQuery]);
 
+  const isProductOrderable = (p: Product) =>
+    p.isOrderable !== undefined ? p.isOrderable : p.available;
+
+  const liveProductMap = useMemo(() => {
+    const map = new Map<string, Product>();
+    products.forEach((p) => map.set(p.id, p));
+    return map;
+  }, [products]);
+
+  const cartQtyByProductId = useMemo(() => {
+    const map = new Map<string, number>();
+    cart.forEach((entry) => {
+      map.set(entry.product.id, (map.get(entry.product.id) || 0) + entry.qty);
+    });
+    return map;
+  }, [cart]);
+
+  const unavailableCartItems = useMemo(() => {
+    return cart.filter((entry) => {
+      const live = liveProductMap.get(entry.product.id) || entry.product;
+      return !isProductOrderable(live);
+    });
+  }, [cart, liveProductMap]);
+
   const popularProducts = useMemo(
-    () => products.filter((p) => p.popular && p.available).slice(0, 4),
+    () => products.filter((p) => p.popular && isProductOrderable(p)).slice(0, 4),
     [products],
   );
 
@@ -171,7 +195,18 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
   const totalItemsCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
   const quickAddToCart = (product: Product) => {
-    if (!product.available) return;
+    if (!isProductOrderable(product)) return;
+    const currentInCart = cartQtyByProductId.get(product.id) || 0;
+    if (
+      typeof product.maxProducibleCount === 'number' &&
+      currentInCart + 1 > product.maxProducibleCount
+    ) {
+      setFormError(
+        `"${product.name}" uchun omborda ko‘pi bilan ${product.maxProducibleCount} ta porsiya qolgan.`,
+      );
+      return;
+    }
+    setFormError(null);
     setCart((prev) => {
       const idx = prev.findIndex(
         (x) => x.product.id === product.id && x.modifiers.length === 0 && !x.note,
@@ -193,7 +228,21 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
   };
 
   const confirmModalAdd = () => {
-    if (!selectedProduct || !selectedProduct.available) return;
+    if (!selectedProduct) return;
+    const liveSelected = liveProductMap.get(selectedProduct.id) || selectedProduct;
+    if (!isProductOrderable(liveSelected)) return;
+    const currentInCart = cartQtyByProductId.get(liveSelected.id) || 0;
+    if (
+      typeof liveSelected.maxProducibleCount === 'number' &&
+      currentInCart + modalQty > liveSelected.maxProducibleCount
+    ) {
+      setFormError(
+        `"${liveSelected.name}" uchun omborda ko‘pi bilan ${liveSelected.maxProducibleCount} ta porsiya qolgan.`,
+      );
+      setSelectedProduct(null);
+      return;
+    }
+    setFormError(null);
     const sortedMods = [...modalMods].sort((a, b) => a.id.localeCompare(b.id));
     const modKey = sortedMods.map((m) => m.id).join(',');
     const trimmedNote = modalNote.trim();
@@ -201,7 +250,7 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
     setCart((prev) => {
       const idx = prev.findIndex(
         (x) =>
-          x.product.id === selectedProduct.id &&
+          x.product.id === liveSelected.id &&
           x.modifiers.map((m) => m.id).sort().join(',') === modKey &&
           (x.note || '') === trimmedNote,
       );
@@ -213,7 +262,7 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
       return [
         ...prev,
         {
-          product: selectedProduct,
+          product: liveSelected,
           qty: modalQty,
           modifiers: sortedMods,
           note: trimmedNote || undefined,
@@ -228,6 +277,22 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
       const next = [...prev];
       const item = next[idx];
       if (!item) return prev;
+      const liveProd = liveProductMap.get(item.product.id) || item.product;
+      if (delta > 0) {
+        if (!isProductOrderable(liveProd)) return prev;
+        const totalForProd = prev
+          .filter((x) => x.product.id === item.product.id)
+          .reduce((s, x) => s + x.qty, 0);
+        if (
+          typeof liveProd.maxProducibleCount === 'number' &&
+          totalForProd + delta > liveProd.maxProducibleCount
+        ) {
+          setFormError(
+            `"${liveProd.name}" uchun omborda ko‘pi bilan ${liveProd.maxProducibleCount} ta porsiya qolgan.`,
+          );
+          return prev;
+        }
+      }
       const newQty = item.qty + delta;
       if (newQty <= 0) {
         next.splice(idx, 1);
@@ -253,6 +318,12 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
     }
     if (cart.length === 0) {
       setFormError('Savat bo‘sh. Iltimos, avval taom tanlang.');
+      return;
+    }
+    if (unavailableCartItems.length > 0) {
+      setFormError(
+        `Savatdagi "${unavailableCartItems.map((x) => x.product.name).join(', ')}" hozirda tugagan. Iltimos, savatdan olib tashlang.`,
+      );
       return;
     }
 
@@ -378,6 +449,12 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
           </div>
         ) : (
           cart.map((entry, idx) => {
+            const liveProd = liveProductMap.get(entry.product.id) || entry.product;
+            const liveOrderable = isProductOrderable(liveProd);
+            const totalForProd = cartQtyByProductId.get(entry.product.id) || entry.qty;
+            const atMaxCap =
+              typeof liveProd.maxProducibleCount === 'number' &&
+              totalForProd >= liveProd.maxProducibleCount;
             const base =
               typeof entry.product.discountPrice === 'number' && entry.product.discountPrice > 0
                 ? entry.product.discountPrice
@@ -387,10 +464,19 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
             return (
               <div
                 key={`${entry.product.id}-${idx}`}
-                className="p-3 rounded-xl bg-[#F8F6F0] border border-[#EAE4D9] flex items-start justify-between gap-3"
+                className={`p-3 rounded-xl border flex items-start justify-between gap-3 ${
+                  liveOrderable
+                    ? 'bg-[#F8F6F0] border-[#EAE4D9]'
+                    : 'bg-[#FDF0EE] border-[#E8C5C0]'
+                }`}
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[#26352B] truncate">{entry.product.name}</p>
+                  {!liveOrderable && (
+                    <p className="text-[11px] font-bold text-[#9A3A32] mt-0.5">
+                      Tugagan / Mavjud emas — savatdan olib tashlang
+                    </p>
+                  )}
                   {entry.modifiers.length > 0 && (
                     <p className="text-xs text-[#5B685E] mt-0.5">
                       {entry.modifiers.map((m) => m.name).join(', ')}
@@ -418,8 +504,9 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
                   <button
                     type="button"
                     aria-label="Oshirish"
+                    disabled={!liveOrderable || atMaxCap}
                     onClick={() => updateCartQty(idx, 1)}
-                    className="w-8 h-8 rounded-lg bg-[#E9EFE6] text-[#254432] flex items-center justify-center hover:bg-[#DCE7D8] transition-colors"
+                    className="w-8 h-8 rounded-lg bg-[#E9EFE6] text-[#254432] flex items-center justify-center hover:bg-[#DCE7D8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -855,12 +942,16 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
                       p.discountPrice < p.price;
                     const finalPrice = hasDiscount ? p.discountPrice! : p.price;
                     const catName = categories.find((c) => c.id === p.categoryId)?.name;
+                    const orderable = isProductOrderable(p);
+                    const inCartQty = cartQtyByProductId.get(p.id) || 0;
+                    const maxReached =
+                      typeof p.maxProducibleCount === 'number' && inCartQty >= p.maxProducibleCount;
 
                     return (
                       <article
                         key={p.id}
                         className={`rounded-2xl border border-[#E7E0D5] bg-[#FFFEFA] overflow-hidden flex flex-col justify-between transition-all ${
-                          p.available ? 'hover:border-[#A8C1A5]' : 'opacity-65'
+                          orderable ? 'hover:border-[#A8C1A5]' : 'opacity-65'
                         }`}
                       >
                         <button
@@ -873,7 +964,7 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
                               src={p.imageUrl}
                               alt={p.name}
                               fallbackLabel={p.name}
-                              className="w-full h-full object-cover"
+                              className={`w-full h-full object-cover ${orderable ? '' : 'grayscale-[40%]'}`}
                             />
                           </div>
                           <div className="p-4 flex-1 flex flex-col gap-1.5">
@@ -902,18 +993,24 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
                               </span>
                             )}
                           </div>
-                          {p.available ? (
+                          {orderable ? (
                             <button
                               type="button"
+                              disabled={maxReached}
                               onClick={() => quickAddToCart(p)}
-                              className="h-9 px-3.5 rounded-xl bg-[#E8F0E6] text-[#254432] text-xs font-bold hover:bg-[#254432] hover:text-white transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                              className="h-9 px-3.5 rounded-xl bg-[#E8F0E6] text-[#254432] text-xs font-bold hover:bg-[#254432] hover:text-white disabled:opacity-45 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                             >
-                              <Plus className="w-3.5 h-3.5" /> Qo‘shish
+                              <Plus className="w-3.5 h-3.5" />{' '}
+                              {maxReached ? 'Limit to‘ldi' : 'Qo‘shish'}
                             </button>
                           ) : (
-                            <span className="text-xs font-semibold text-[#9A3A32] whitespace-nowrap">
-                              Tugagan
-                            </span>
+                            <button
+                              type="button"
+                              disabled
+                              className="h-9 px-3 rounded-xl bg-[#FDF0EE] border border-[#E8C5C0] text-[#9A3A32] text-xs font-semibold cursor-not-allowed whitespace-nowrap shrink-0"
+                            >
+                              Tugagan / Mavjud emas
+                            </button>
                           )}
                         </div>
                       </article>
@@ -963,124 +1060,149 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
       )}
 
       {/* Product Detail Modal */}
-      {selectedProduct && (
-        <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
-          <div className="bg-[#FFFEFA] border border-[#E7E0D5] rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-            <div className="relative aspect-[4/3] bg-[#F0EDE4]">
-              <FoodImage
-                src={selectedProduct.imageUrl}
-                alt={selectedProduct.name}
-                fallbackLabel={selectedProduct.name}
-                className="w-full h-full object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => setSelectedProduct(null)}
-                aria-label="Yopish"
-                className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-[#FFFEFA]/95 text-[#26352B] flex items-center justify-center border border-[#E7E0D5]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 sm:p-6 space-y-4">
-              <div>
-                <p className="text-xs text-[#68756A]">
-                  Tayyorlash vaqti: ~{selectedProduct.prepMinutes} daqiqa
-                </p>
-                <h2 className="text-2xl font-bold text-[#26352B] mt-1">{selectedProduct.name}</h2>
-                {selectedProduct.description && (
-                  <p className="text-sm text-[#5B685E] mt-2 leading-relaxed">
-                    {selectedProduct.description}
-                  </p>
-                )}
-              </div>
-
-              {selectedProduct.modifiers.length > 0 && (
-                <div className="pt-3 border-t border-[#E7E0D5] space-y-2">
-                  <p className="text-xs font-bold text-[#4E5C50]">Qo‘shimcha tanlovlar</p>
-                  {selectedProduct.modifiers.map((mod) => {
-                    const checked = modalMods.some((m) => m.id === mod.id);
-                    return (
-                      <label
-                        key={mod.id}
-                        className="flex items-center justify-between p-3 rounded-xl bg-[#F8F6F0] border border-[#EAE4D9] cursor-pointer"
-                      >
-                        <span className="flex items-center gap-2.5 text-sm font-medium text-[#26352B]">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) => {
-                              if (e.target.checked) setModalMods((prev) => [...prev, mod]);
-                              else setModalMods((prev) => prev.filter((m) => m.id !== mod.id));
-                            }}
-                            className="w-4 h-4 accent-[#254432]"
-                          />
-                          {mod.name}
-                        </span>
-                        <span className="text-xs font-mono-num font-semibold text-[#254432]">
-                          +{formatUzs(mod.price)}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-[#4E5C50] mb-1.5">
-                  Taom uchun maxsus izoh
-                </label>
-                <input
-                  type="text"
-                  maxLength={140}
-                  value={modalNote}
-                  onChange={(e) => setModalNote(e.target.value)}
-                  placeholder="Masalan: Achchiq soussiz"
-                  className="w-full h-11 px-3.5 rounded-xl bg-[#F8F6F0] border border-[#E1DBD0] text-sm text-[#26352B] focus:outline-none focus:border-[#BD7655]"
+      {selectedProduct && (() => {
+        const liveSelected = liveProductMap.get(selectedProduct.id) || selectedProduct;
+        const selectedOrderable = isProductOrderable(liveSelected);
+        const alreadyInCart = cartQtyByProductId.get(liveSelected.id) || 0;
+        const remainingLimit =
+          typeof liveSelected.maxProducibleCount === 'number'
+            ? Math.max(0, liveSelected.maxProducibleCount - alreadyInCart)
+            : 99;
+        return (
+          <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+            <div className="bg-[#FFFEFA] border border-[#E7E0D5] rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+              <div className="relative aspect-[4/3] bg-[#F0EDE4]">
+                <FoodImage
+                  src={liveSelected.imageUrl}
+                  alt={liveSelected.name}
+                  fallbackLabel={liveSelected.name}
+                  className="w-full h-full object-cover"
                 />
-              </div>
-
-              <div className="pt-3 border-t border-[#E7E0D5] flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setModalQty((q) => Math.max(1, q - 1))}
-                    className="w-10 h-10 rounded-xl bg-[#F2EFE7] text-[#26352B] flex items-center justify-center"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <span className="w-8 text-center font-mono-num font-bold text-base">
-                    {modalQty}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setModalQty((q) => Math.min(99, q + 1))}
-                    className="w-10 h-10 rounded-xl bg-[#F2EFE7] text-[#26352B] flex items-center justify-center"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </div>
-
                 <button
                   type="button"
-                  disabled={!selectedProduct.available}
-                  onClick={confirmModalAdd}
-                  className="flex-1 h-11 rounded-xl bg-[#254432] text-white text-sm font-bold hover:bg-[#1B3325] disabled:bg-[#B0B9B0] transition-colors whitespace-nowrap"
+                  onClick={() => setSelectedProduct(null)}
+                  aria-label="Yopish"
+                  className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-[#FFFEFA]/95 text-[#26352B] flex items-center justify-center border border-[#E7E0D5]"
                 >
-                  {selectedProduct.available
-                    ? `Savatga · ${formatUzs(
-                        ((selectedProduct.discountPrice || selectedProduct.price) +
-                          modalMods.reduce((s, m) => s + m.price, 0)) *
-                          modalQty,
-                      )}`
-                    : 'Vaqtincha mavjud emas'}
+                  <X className="w-4 h-4" />
                 </button>
+              </div>
+
+              <div className="p-5 sm:p-6 space-y-4">
+                <div>
+                  <p className="text-xs text-[#68756A]">
+                    Tayyorlash vaqti: ~{liveSelected.prepMinutes} daqiqa
+                  </p>
+                  <h2 className="text-2xl font-bold text-[#26352B] mt-1">{liveSelected.name}</h2>
+                  {liveSelected.description && (
+                    <p className="text-sm text-[#5B685E] mt-2 leading-relaxed">
+                      {liveSelected.description}
+                    </p>
+                  )}
+                  {!selectedOrderable && (
+                    <p className="mt-2 text-xs font-bold text-[#9A3A32]">
+                      Tugagan / Mavjud emas
+                    </p>
+                  )}
+                  {selectedOrderable &&
+                    typeof liveSelected.maxProducibleCount === 'number' &&
+                    liveSelected.maxProducibleCount > 0 &&
+                    liveSelected.maxProducibleCount <= 5 && (
+                      <p className="mt-2 text-xs font-mono-num text-amber-800">
+                        Omborda {liveSelected.maxProducibleCount} porsiyalik zaxira qolgan
+                      </p>
+                    )}
+                </div>
+
+                {liveSelected.modifiers.length > 0 && (
+                  <div className="pt-3 border-t border-[#E7E0D5] space-y-2">
+                    <p className="text-xs font-bold text-[#4E5C50]">Qo‘shimcha tanlovlar</p>
+                    {liveSelected.modifiers.map((mod) => {
+                      const checked = modalMods.some((m) => m.id === mod.id);
+                      return (
+                        <label
+                          key={mod.id}
+                          className="flex items-center justify-between p-3 rounded-xl bg-[#F8F6F0] border border-[#EAE4D9] cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2.5 text-sm font-medium text-[#26352B]">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                if (e.target.checked) setModalMods((prev) => [...prev, mod]);
+                                else setModalMods((prev) => prev.filter((m) => m.id !== mod.id));
+                              }}
+                              className="w-4 h-4 accent-[#254432]"
+                            />
+                            {mod.name}
+                          </span>
+                          <span className="text-xs font-mono-num font-semibold text-[#254432]">
+                            +{formatUzs(mod.price)}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#4E5C50] mb-1.5">
+                    Taom uchun maxsus izoh
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={140}
+                    value={modalNote}
+                    onChange={(e) => setModalNote(e.target.value)}
+                    placeholder="Masalan: Achchiq soussiz"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#F8F6F0] border border-[#E1DBD0] text-sm text-[#26352B] focus:outline-none focus:border-[#BD7655]"
+                  />
+                </div>
+
+                <div className="pt-3 border-t border-[#E7E0D5] flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalQty((q) => Math.max(1, q - 1))}
+                      className="w-10 h-10 rounded-xl bg-[#F2EFE7] text-[#26352B] flex items-center justify-center"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <span className="w-8 text-center font-mono-num font-bold text-base">
+                      {modalQty}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!selectedOrderable || modalQty >= Math.max(1, remainingLimit)}
+                      onClick={() =>
+                        setModalQty((q) => Math.min(Math.max(1, remainingLimit), q + 1))
+                      }
+                      className="w-10 h-10 rounded-xl bg-[#F2EFE7] text-[#26352B] flex items-center justify-center disabled:opacity-40"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={!selectedOrderable || remainingLimit <= 0}
+                    onClick={confirmModalAdd}
+                    className="flex-1 h-11 rounded-xl bg-[#254432] text-white text-sm font-bold hover:bg-[#1B3325] disabled:bg-[#B0B9B0] transition-colors whitespace-nowrap"
+                  >
+                    {!selectedOrderable || remainingLimit <= 0
+                      ? 'Tugagan / Mavjud emas'
+                      : `Savatga · ${formatUzs(
+                          ((liveSelected.discountPrice || liveSelected.price) +
+                            modalMods.reduce((s, m) => s + m.price, 0)) *
+                            modalQty,
+                        )}`}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

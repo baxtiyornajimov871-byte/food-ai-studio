@@ -265,8 +265,12 @@ export function AdminTerminalTab({
         return;
       }
       const available = stateArg === 'mavjud';
-      await saveProduct(restaurant, { ...prod, available });
-      appendLog('ok', `"${prod.name}" holati: ${available ? 'Mavjud' : 'Tugagan'}`);
+      await saveProduct(restaurant, {
+        ...prod,
+        available,
+        isManualAvailable: available,
+      });
+      appendLog('ok', `"${prod.name}" qo‘lda holati: ${available ? 'Mavjud' : 'Tugagan'}`);
       return;
     }
 

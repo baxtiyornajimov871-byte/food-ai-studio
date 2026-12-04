@@ -122,6 +122,15 @@ export type SlaStatus = 'on_time' | 'late_5' | 'late_5_plus';
 
 export type IngredientUnit = 'dona' | 'g' | 'kg' | 'ml' | 'l' | 'porsiya';
 
+export type IngredientStatus = 'ok' | 'low' | 'out';
+
+export interface IngredientYieldInfo {
+  productId: string;
+  productName: string;
+  qtyPerUnit: number;
+  maxPortions: number;
+}
+
 export interface ProductModifier {
   id: string;
   name: string;
@@ -148,6 +157,11 @@ export interface Product {
   prepMinutes: number;
   stationId?: string;
   available: boolean;
+  isManualAvailable?: boolean;
+  isOutOfStockByRecipe?: boolean;
+  isOrderable?: boolean;
+  maxProducibleCount?: number | null;
+  blockingIngredients?: string[];
   active: boolean;
   popular: boolean;
   modifiers: ProductModifier[];
@@ -164,6 +178,10 @@ export interface Ingredient {
   unit: IngredientUnit;
   stockQty: number;
   minStockQty: number;
+  currentStock?: number;
+  minStock?: number;
+  status?: IngredientStatus;
+  yields?: IngredientYieldInfo[];
   costPerUnit?: number;
   supplierName?: string;
   createdAt?: Timestamp;
@@ -177,7 +195,7 @@ export interface StockMovement {
   ingredientId: string;
   ingredientName: string;
   unit: IngredientUnit;
-  type: 'in' | 'out' | 'adjust';
+  type: 'in' | 'out' | 'restore' | 'adjust';
   qty: number;
   orderId?: string;
   orderNumber?: string;
