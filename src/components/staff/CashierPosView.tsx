@@ -6,6 +6,7 @@ import {
   updateOrderStatusAndPayment,
   type CartDraftItem,
 } from '../../lib/foodService';
+import { SlaTimerBadge } from '../SlaTimerBadge';
 import {
   formatTimestampTime,
   formatUzs,
@@ -14,6 +15,7 @@ import {
   ORDER_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
+  toTimestampMillis,
   type CategoryWorkflow,
   type MenuCategory,
   type Order,
@@ -338,7 +340,16 @@ export function CashierPosView({
                           </p>
                         </div>
 
-                        <div className="text-right">
+                        <div className="flex flex-col items-end gap-1">
+                          {order.status !== 'cancelled' && (
+                            <SlaTimerBadge
+                              startedAtMs={order.prepStartedAt || toTimestampMillis(order.createdAt)}
+                              prepMinutes={order.prepMinutes || 10}
+                              completedAtMs={order.readyAtMs}
+                              slaStatus={order.slaStatus}
+                              compact
+                            />
+                          )}
                           <span
                             className={`text-xs font-bold ${
                               order.status === 'ready' || order.status === 'completed'
@@ -350,7 +361,7 @@ export function CashierPosView({
                           >
                             {ORDER_STATUS_LABELS[order.status]}
                           </span>
-                          <p className="font-mono-num text-base font-bold text-slate-900 mt-0.5">
+                          <p className="font-mono-num text-base font-bold text-slate-900">
                             {formatUzs(order.total)}
                           </p>
                         </div>

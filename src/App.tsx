@@ -5,6 +5,7 @@ import { FoodImage } from './components/FoodImage';
 import { AuthProvider } from './context/AuthContext';
 import { subscribePublicRestaurants } from './lib/foodService';
 import { FOOD_IMAGES } from './lib/images';
+import { ComplaintPage } from './pages/ComplaintPage';
 import { DisplayScreenPage } from './pages/DisplayScreenPage';
 import { OwnerHomePage } from './pages/OwnerHomePage';
 import { PublicMenuPage } from './pages/PublicMenuPage';
@@ -230,6 +231,12 @@ function AppRouter() {
   if (path.startsWith('/display/')) {
     const code = decodeURIComponent(path.split('/')[2] || '');
     return <DisplayScreenPage staffCode={code} />;
+  }
+  if (path.startsWith('/complaint/')) {
+    const parts = path.split('/');
+    const code = decodeURIComponent(parts[2] || '');
+    const tableNum = parts[3] ? decodeURIComponent(parts[3]) : undefined;
+    return <ComplaintPage staffCode={code} initialTableNumber={tableNum} />;
   }
 
   return <PlatformLanding />;

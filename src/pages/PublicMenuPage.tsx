@@ -603,6 +603,16 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
           >
             Jonli ekran
           </a>
+          <a
+            href={`#/complaint/${encodeURIComponent(restaurant.staffCode)}${
+              mode === 'table' && lockedTableNumber
+                ? `/${encodeURIComponent(lockedTableNumber)}`
+                : ''
+            }`}
+            className="hover:text-[#254432] transition-colors whitespace-nowrap shrink-0"
+          >
+            Shikoyat / Taklif
+          </a>
         </nav>
         <div className="flex items-center gap-3 shrink-0">
           <span className="text-xs font-semibold text-[#315B3B] whitespace-nowrap">

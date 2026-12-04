@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { CheckCircle2, PackageCheck } from 'lucide-react';
 import { advanceOrderItemStage, updateOrderStatusAndPayment } from '../../lib/foodService';
+import { SlaTimerBadge } from '../SlaTimerBadge';
 import {
   formatTimestampTime,
   ORDER_SOURCE_LABELS,
   ORDER_STATUS_LABELS,
+  toTimestampMillis,
   type Order,
   type Restaurant,
   type StaffMember,
@@ -130,14 +132,23 @@ export function RazdashaView({
                       </p>
                     </div>
 
-                    <span
-                      className={`text-xs font-bold whitespace-nowrap ${
-                        allItemsDone ? 'text-emerald-700' : 'text-amber-700'
-                      }`}
-                    >
-                      {allItemsDone ? 'To‘liq tayyor' : ORDER_STATUS_LABELS[order.status]} ({readyCount}/
-                      {order.items.length})
-                    </span>
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <SlaTimerBadge
+                        startedAtMs={order.prepStartedAt || toTimestampMillis(order.createdAt)}
+                        prepMinutes={order.prepMinutes || 10}
+                        completedAtMs={order.readyAtMs}
+                        slaStatus={order.slaStatus}
+                        compact
+                      />
+                      <span
+                        className={`text-xs font-bold whitespace-nowrap ${
+                          allItemsDone ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {allItemsDone ? 'To‘liq tayyor' : ORDER_STATUS_LABELS[order.status]} ({readyCount}/
+                        {order.items.length})
+                      </span>
+                    </div>
                   </div>
 
                   <div className="mt-3 space-y-2">
@@ -166,6 +177,14 @@ export function RazdashaView({
                             >
                               Yig‘ildi
                             </button>
+                          ) : item.done && item.completedAt ? (
+                            <SlaTimerBadge
+                              startedAtMs={item.prepStartedAt || toTimestampMillis(order.createdAt)}
+                              prepMinutes={item.prepMinutes || order.prepMinutes || 10}
+                              completedAtMs={item.completedAt}
+                              slaStatus={item.slaStatus}
+                              compact
+                            />
                           ) : (
                             <span
                               className={`text-xs font-semibold whitespace-nowrap ${

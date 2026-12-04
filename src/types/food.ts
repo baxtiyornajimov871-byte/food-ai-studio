@@ -118,10 +118,21 @@ export interface MenuCategory {
   updatedAt?: Timestamp;
 }
 
+export type SlaStatus = 'on_time' | 'late_5' | 'late_5_plus';
+
+export type IngredientUnit = 'dona' | 'g' | 'kg' | 'ml' | 'l' | 'porsiya';
+
 export interface ProductModifier {
   id: string;
   name: string;
   price: number;
+}
+
+export interface ProductIngredientItem {
+  ingredientId: string;
+  ingredientName: string;
+  qty: number;
+  unit: IngredientUnit;
 }
 
 export interface Product {
@@ -140,6 +151,65 @@ export interface Product {
   active: boolean;
   popular: boolean;
   modifiers: ProductModifier[];
+  recipe?: ProductIngredientItem[];
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}
+
+export interface Ingredient {
+  id: string;
+  restaurantId: string;
+  ownerUid: string;
+  name: string;
+  unit: IngredientUnit;
+  stockQty: number;
+  minStockQty: number;
+  costPerUnit?: number;
+  supplierName?: string;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}
+
+export interface StockMovement {
+  id: string;
+  restaurantId: string;
+  ownerUid: string;
+  ingredientId: string;
+  ingredientName: string;
+  unit: IngredientUnit;
+  type: 'in' | 'out' | 'adjust';
+  qty: number;
+  orderId?: string;
+  orderNumber?: string;
+  note?: string;
+  actorName: string;
+  createdAt?: Timestamp;
+}
+
+export type ComplaintCategory =
+  | 'taom_sifati'
+  | 'kechikish'
+  | 'xizmat'
+  | 'tozalik'
+  | 'kassa_narx'
+  | 'taklif';
+
+export type ComplaintStatus = 'new' | 'in_review' | 'resolved';
+
+export interface CustomerComplaint {
+  id: string;
+  restaurantId: string;
+  ownerUid: string;
+  tableNumber?: string;
+  orderNumber?: string;
+  customerName?: string;
+  customerPhone?: string;
+  category: ComplaintCategory;
+  rating: number;
+  message: string;
+  status: ComplaintStatus;
+  adminNote?: string;
+  resolvedBy?: string;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }
@@ -199,6 +269,10 @@ export interface OrderItem {
   started: boolean;
   done: boolean;
   readyAt?: string;
+  prepMinutes?: number;
+  prepStartedAt?: number;
+  completedAt?: number;
+  slaStatus?: SlaStatus;
 }
 
 export interface Order {
@@ -225,6 +299,10 @@ export interface Order {
   idempotencyKey: string;
   staffId?: string;
   staffName?: string;
+  prepMinutes?: number;
+  prepStartedAt?: number;
+  readyAtMs?: number;
+  slaStatus?: SlaStatus;
   items: OrderItem[];
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
@@ -352,6 +430,73 @@ export const STATION_TYPE_LABELS: Record<StationType, string> = {
   bar: 'Bar',
   custom: 'Qo‘shimcha bo‘lim',
 };
+
+export const INGREDIENT_UNIT_LABELS: Record<IngredientUnit, string> = {
+  dona: 'dona',
+  g: 'g',
+  kg: 'kg',
+  ml: 'ml',
+  l: 'l',
+  porsiya: 'porsiya',
+};
+
+export const COMPLAINT_CATEGORY_LABELS: Record<ComplaintCategory, string> = {
+  taom_sifati: 'Taom sifati',
+  kechikish: 'Buyurtma kechikishi',
+  xizmat: 'Xizmat ko‘rsatish',
+  tozalik: 'Tozalik va muhit',
+  kassa_narx: 'Kassa / Narx / To‘lov',
+  taklif: 'Taklif / Boshqa',
+};
+
+export const COMPLAINT_STATUS_LABELS: Record<ComplaintStatus, string> = {
+  new: 'Yangi',
+  in_review: 'Ko‘rib chiqilmoqda',
+  resolved: 'Hal qilindi',
+};
+
+export const SLA_STATUS_LABELS: Record<SlaStatus, string> = {
+  on_time: 'Vaqtida',
+  late_5: '5 daqiqagacha kechikdi',
+  late_5_plus: '5+ daqiqa kechikdi',
+};
+
+export function computeSlaInfo(params: {
+  startedAtMs: number;
+  prepMinutes: number;
+  completedAtMs?: number;
+  nowMs?: number;
+}): {
+  status: SlaStatus;
+  elapsedMs: number;
+  targetMs: number;
+  overdueMs: number;
+  remainingMs: number;
+} {
+  const prepMin = Math.max(1, Number(params.prepMinutes) || 10);
+  const start = params.startedAtMs || params.nowMs || Date.now();
+  const end = params.completedAtMs || params.nowMs || Date.now();
+  const elapsedMs = Math.max(0, end - start);
+  const targetMs = prepMin * 60_000;
+  const overdueMs = elapsedMs - targetMs;
+  const remainingMs = Math.max(0, targetMs - elapsedMs);
+
+  let status: SlaStatus = 'on_time';
+  if (overdueMs > 5 * 60_000) {
+    status = 'late_5_plus';
+  } else if (overdueMs > 0) {
+    status = 'late_5';
+  }
+
+  return { status, elapsedMs, targetMs, overdueMs, remainingMs };
+}
+
+export function formatMmSs(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(Math.abs(ms) / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 
 export function formatUzs(amount: number): string {
   return `${Math.round(Number(amount) || 0).toLocaleString('uz-UZ')} so‘m`;

@@ -81,6 +81,9 @@ interface FoodStore {
   customers: StoredRecord[];
   payments: StoredRecord[];
   auditLogs: StoredRecord[];
+  ingredients: StoredRecord[];
+  stockMovements: StoredRecord[];
+  complaints: StoredRecord[];
 }
 
 interface SessionUser {
@@ -194,6 +197,9 @@ function defaultStore(): FoodStore {
     customers: [],
     payments: [],
     auditLogs: [],
+    ingredients: [],
+    stockMovements: [],
+    complaints: [],
   };
 }
 
@@ -223,6 +229,9 @@ function loadStore(): FoodStore {
       customers: Array.isArray(parsed.customers) ? parsed.customers : [],
       payments: Array.isArray(parsed.payments) ? parsed.payments : [],
       auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+      ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : [],
+      stockMovements: Array.isArray(parsed.stockMovements) ? parsed.stockMovements : [],
+      complaints: Array.isArray(parsed.complaints) ? parsed.complaints : [],
     };
   } catch {
     return defaultStore();
@@ -254,6 +263,19 @@ function broadcastChange(restaurantId?: string): void {
 
 function cleanStr(val: unknown, maxLen: number): string {
   return String(val ?? '').trim().slice(0, maxLen);
+}
+
+function computeSlaStatusServer(
+  startedAtMs: number,
+  prepMinutes: number,
+  completedAtMs: number,
+): 'on_time' | 'late_5' | 'late_5_plus' {
+  const prepMin = Math.max(1, Number(prepMinutes) || 10);
+  const elapsedMs = Math.max(0, completedAtMs - (startedAtMs || completedAtMs));
+  const overdueMs = elapsedMs - prepMin * 60_000;
+  if (overdueMs > 5 * 60_000) return 'late_5_plus';
+  if (overdueMs > 0) return 'late_5';
+  return 'on_time';
 }
 
 function makeId(prefix = 'id'): string {
@@ -713,12 +735,106 @@ function seedDemoRestaurant(params: {
       stationId: barId,
       popular: false,
       modifiers: [],
+      recipe: [],
+    },
+    {
+      id: makeId('prod'),
+      categoryId: catLavash,
+      name: 'Hot-dog Klassik',
+      description: '2 ta sosiska, tuzlangan bodring, yumshoq bulochka va maxsus xantal sousi.',
+      price: 24000,
+      imageUrl: FOOD_IMAGES.lavash,
+      prepMinutes: 7,
+      stationId: oshxonaId,
+      popular: true,
+      modifiers: [{ id: 'mod_cheese', name: 'Qo‘shimcha pishloq', price: 4000 }],
+      recipe: [],
     },
   ];
+
+  // Seed initial warehouse ingredients ("Do‘konga kirgan masalliqlar")
+  const ingLavash = makeId('ing');
+  const ingMeat = makeId('ing');
+  const ingSausage = makeId('ing');
+  const ingCucumber = makeId('ing');
+  const ingCheese = makeId('ing');
+  const ingBun = makeId('ing');
+  const ingFries = makeId('ing');
+  const ingSyrup = makeId('ing');
+
+  const demoIngredients = [
+    { id: ingLavash, name: 'Lavash xamiri', unit: 'dona', stockQty: 100, minStockQty: 20, supplierName: 'Toshkent Non' },
+    { id: ingMeat, name: 'Mol go‘shti', unit: 'g', stockQty: 25000, minStockQty: 4000, supplierName: 'Fermer Go‘sht' },
+    { id: ingSausage, name: 'Sosiska', unit: 'dona', stockQty: 120, minStockQty: 25, supplierName: 'Sherin' },
+    { id: ingCucumber, name: 'Bodring', unit: 'g', stockQty: 3000, minStockQty: 500, supplierName: 'Dehqon Bozor' },
+    { id: ingCheese, name: 'Pishloq (Chedder)', unit: 'g', stockQty: 5000, minStockQty: 800, supplierName: 'Sut Mahsulotlari' },
+    { id: ingBun, name: 'Burger bulochka', unit: 'dona', stockQty: 80, minStockQty: 15, supplierName: 'Toshkent Non' },
+    { id: ingFries, name: 'Kartoshka fri', unit: 'g', stockQty: 15000, minStockQty: 2500, supplierName: 'Agro Market' },
+    { id: ingSyrup, name: 'Limonad siropi', unit: 'ml', stockQty: 4000, minStockQty: 600, supplierName: 'Bar Supply' },
+  ];
+
+  demoIngredients.forEach((ing) => {
+    store.ingredients.push({
+      ...ing,
+      restaurantId,
+      ownerUid: params.ownerUid,
+      createdAt: now,
+      updatedAt: now,
+    });
+    store.stockMovements.unshift({
+      id: makeId('mov'),
+      restaurantId,
+      ownerUid: params.ownerUid,
+      ingredientId: ing.id,
+      ingredientName: ing.name,
+      unit: ing.unit,
+      type: 'in',
+      qty: ing.stockQty,
+      note: `Boshlang‘ich kirim (${ing.supplierName})`,
+      actorName: cleanStr(params.actorName, 120) || 'Admin',
+      createdAt: now,
+    });
+  });
+
+  const recipeMap: Record<string, Array<{ ingredientId: string; ingredientName: string; qty: number; unit: string }>> = {
+    'Double Cheeseburger': [
+      { ingredientId: ingBun, ingredientName: 'Burger bulochka', qty: 1, unit: 'dona' },
+      { ingredientId: ingMeat, ingredientName: 'Mol go‘shti', qty: 220, unit: 'g' },
+      { ingredientId: ingCheese, ingredientName: 'Pishloq (Chedder)', qty: 40, unit: 'g' },
+      { ingredientId: ingCucumber, ingredientName: 'Bodring', qty: 15, unit: 'g' },
+    ],
+    'FOOD Klassik Burger': [
+      { ingredientId: ingBun, ingredientName: 'Burger bulochka', qty: 1, unit: 'dona' },
+      { ingredientId: ingMeat, ingredientName: 'Mol go‘shti', qty: 140, unit: 'g' },
+      { ingredientId: ingCucumber, ingredientName: 'Bodring', qty: 10, unit: 'g' },
+    ],
+    'Tandir Mol Go‘shtli Lavash': [
+      { ingredientId: ingLavash, ingredientName: 'Lavash xamiri', qty: 1, unit: 'dona' },
+      { ingredientId: ingMeat, ingredientName: 'Mol go‘shti', qty: 150, unit: 'g' },
+      { ingredientId: ingCucumber, ingredientName: 'Bodring', qty: 20, unit: 'g' },
+    ],
+    'Pishloqli Doner Lavash': [
+      { ingredientId: ingLavash, ingredientName: 'Lavash xamiri', qty: 1, unit: 'dona' },
+      { ingredientId: ingMeat, ingredientName: 'Mol go‘shti', qty: 140, unit: 'g' },
+      { ingredientId: ingCheese, ingredientName: 'Pishloq (Chedder)', qty: 30, unit: 'g' },
+    ],
+    'Hot-dog Klassik': [
+      { ingredientId: ingBun, ingredientName: 'Burger bulochka', qty: 1, unit: 'dona' },
+      { ingredientId: ingSausage, ingredientName: 'Sosiska', qty: 2, unit: 'dona' },
+      { ingredientId: ingCucumber, ingredientName: 'Bodring', qty: 5, unit: 'g' },
+    ],
+    'Qarsildoq Kartoshka Fri': [
+      { ingredientId: ingFries, ingredientName: 'Kartoshka fri', qty: 180, unit: 'g' },
+    ],
+    'Mevali Limonad 0.4L': [
+      { ingredientId: ingSyrup, ingredientName: 'Limonad siropi', qty: 60, unit: 'ml' },
+    ],
+  };
 
   demoProducts.forEach((p) => {
     store.products.push({
       ...p,
+      recipe: recipeMap[p.name] || [],
       restaurantId,
       ownerUid: params.ownerUid,
       available: true,
@@ -1101,6 +1217,9 @@ async function startServer() {
     store.customers = store.customers.filter((x) => x.restaurantId !== rid);
     store.payments = store.payments.filter((x) => x.restaurantId !== rid);
     store.auditLogs = store.auditLogs.filter((x) => x.restaurantId !== rid);
+    store.ingredients = store.ingredients.filter((x) => x.restaurantId !== rid);
+    store.stockMovements = store.stockMovements.filter((x) => x.restaurantId !== rid);
+    store.complaints = store.complaints.filter((x) => x.restaurantId !== rid);
     saveStore();
     broadcastChange(rid);
     res.json({ ok: true });
@@ -1208,6 +1327,16 @@ async function startServer() {
           .filter((l) => l.restaurantId === rid)
           .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
           .slice(0, 50),
+        ingredients: store.ingredients
+          .filter((i) => i.restaurantId === rid)
+          .sort((a, b) => String(a.name).localeCompare(String(b.name))),
+        stockMovements: store.stockMovements
+          .filter((m) => m.restaurantId === rid)
+          .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
+          .slice(0, 200),
+        complaints: store.complaints
+          .filter((c) => c.restaurantId === rid)
+          .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0)),
       });
     },
   );
@@ -1357,15 +1486,30 @@ async function startServer() {
           : undefined;
 
       const existing = store.products.find((p) => p.id === id && p.restaurantId === rid);
+      const cleanRecipe = Array.isArray(body.recipe)
+        ? body.recipe
+            .slice(0, 30)
+            .filter((r: Record<string, unknown>) => r && r.ingredientId && Number(r.qty) > 0)
+            .map((r: Record<string, unknown>) => ({
+              ingredientId: cleanStr(r.ingredientId, 128),
+              ingredientName: cleanStr(r.ingredientName, 120),
+              qty: Math.max(0.01, Number(r.qty) || 1),
+              unit: cleanStr(r.unit || 'dona', 20),
+            }))
+        : [];
+
       if (existing) {
         existing.categoryId = cleanStr(body.categoryId, 128);
         existing.name = cleanStr(body.name, 120);
         existing.price = Math.max(0, Number(body.price) || 0);
-        existing.prepMinutes = Math.max(0, Math.min(240, Number(body.prepMinutes) || 10));
+        existing.prepMinutes = Math.max(1, Math.min(240, Number(body.prepMinutes) || 10));
         existing.available = Boolean(body.available);
         existing.active = Boolean(body.active);
         existing.popular = Boolean(body.popular);
         existing.modifiers = Array.isArray(body.modifiers) ? body.modifiers.slice(0, 20) : [];
+        if (Array.isArray(body.recipe)) {
+          existing.recipe = cleanRecipe;
+        }
         if (desc) existing.description = desc;
         else delete existing.description;
         if (discountPrice) existing.discountPrice = discountPrice;
@@ -1386,12 +1530,13 @@ async function startServer() {
           price: Math.max(0, Number(body.price) || 0),
           ...(discountPrice ? { discountPrice } : {}),
           ...(imageUrl ? { imageUrl } : {}),
-          prepMinutes: Math.max(0, Math.min(240, Number(body.prepMinutes) || 10)),
+          prepMinutes: Math.max(1, Math.min(240, Number(body.prepMinutes) || 10)),
           ...(stationId ? { stationId } : {}),
           available: Boolean(body.available),
           active: Boolean(body.active),
           popular: Boolean(body.popular),
           modifiers: Array.isArray(body.modifiers) ? body.modifiers.slice(0, 20) : [],
+          recipe: cleanRecipe,
           createdAt: now,
           updatedAt: now,
         });
@@ -1617,6 +1762,209 @@ async function startServer() {
     },
   );
 
+  // --- Warehouse Ingredients & Stock Movements ---
+  app.post(
+    '/api/restaurants/:restaurantId/ingredients',
+    requireRestaurantAccess,
+    (req: AuthenticatedRequest, res) => {
+      const rid = String(req.params.restaurantId);
+      const rest = store.restaurants.find((r) => r.id === rid)!;
+      const body = req.body || {};
+      const id = cleanStr(body.id, 128) || makeId('ing');
+      const name = cleanStr(body.name, 120);
+      if (!name) {
+        res.status(400).json({ error: 'Masalliq nomini kiriting.' });
+        return;
+      }
+      const allowedUnits = ['dona', 'g', 'kg', 'ml', 'l', 'porsiya'];
+      const unit = allowedUnits.includes(String(body.unit)) ? String(body.unit) : 'dona';
+      const stockQty = Math.round(Number(body.stockQty || 0) * 100) / 100;
+      const minStockQty = Math.max(0, Math.round(Number(body.minStockQty || 0) * 100) / 100);
+      const costPerUnit =
+        typeof body.costPerUnit === 'number' && body.costPerUnit >= 0
+          ? body.costPerUnit
+          : undefined;
+      const supplierName = cleanStr(body.supplierName, 120);
+      const now = Date.now();
+      const actorName = cleanStr(body.actorName, 120) || req.sessionUser?.displayName || 'Admin';
+
+      const existing = store.ingredients.find((i) => i.restaurantId === rid && i.id === id);
+      if (existing) {
+        const prevQty = Number(existing.stockQty || 0);
+        existing.name = name;
+        existing.unit = unit;
+        existing.stockQty = stockQty;
+        existing.minStockQty = minStockQty;
+        if (costPerUnit !== undefined) existing.costPerUnit = costPerUnit;
+        else delete existing.costPerUnit;
+        if (supplierName) existing.supplierName = supplierName;
+        else delete existing.supplierName;
+        existing.updatedAt = now;
+
+        // Sync unit & name in product recipes referencing this ingredient
+        store.products.forEach((p) => {
+          if (p.restaurantId === rid && Array.isArray(p.recipe)) {
+            p.recipe = (p.recipe as Array<Record<string, unknown>>).map((r) =>
+              r.ingredientId === id ? { ...r, ingredientName: name, unit } : r,
+            );
+          }
+        });
+
+        if (stockQty !== prevQty) {
+          store.stockMovements.unshift({
+            id: makeId('mov'),
+            restaurantId: rid,
+            ownerUid: rest.ownerUid,
+            ingredientId: id,
+            ingredientName: name,
+            unit,
+            type: 'adjust',
+            qty: Math.abs(Math.round((stockQty - prevQty) * 100) / 100),
+            note: `Qoldiq tahrirlandi (${prevQty} → ${stockQty} ${unit})`,
+            actorName,
+            createdAt: now,
+          });
+        }
+      } else {
+        store.ingredients.push({
+          id,
+          restaurantId: rid,
+          ownerUid: rest.ownerUid,
+          name,
+          unit,
+          stockQty,
+          minStockQty,
+          ...(costPerUnit !== undefined ? { costPerUnit } : {}),
+          ...(supplierName ? { supplierName } : {}),
+          createdAt: now,
+          updatedAt: now,
+        });
+        if (stockQty > 0) {
+          store.stockMovements.unshift({
+            id: makeId('mov'),
+            restaurantId: rid,
+            ownerUid: rest.ownerUid,
+            ingredientId: id,
+            ingredientName: name,
+            unit,
+            type: 'in',
+            qty: stockQty,
+            note: supplierName ? `Boshlang‘ich kirim (${supplierName})` : 'Boshlang‘ich kirim',
+            actorName,
+            createdAt: now,
+          });
+        }
+      }
+
+      saveStore();
+      broadcastChange(rid);
+      res.json({ id });
+    },
+  );
+
+  app.post(
+    '/api/restaurants/:restaurantId/ingredients/:ingredientId/stock-in',
+    requireRestaurantAccess,
+    (req: AuthenticatedRequest, res) => {
+      const rid = String(req.params.restaurantId);
+      const iid = String(req.params.ingredientId);
+      const rest = store.restaurants.find((r) => r.id === rid)!;
+      const ing = store.ingredients.find((i) => i.restaurantId === rid && i.id === iid);
+      if (!ing) {
+        res.status(404).json({ error: 'Masalliq topilmadi.' });
+        return;
+      }
+
+      const qty = Math.round(Number(req.body?.qty || 0) * 100) / 100;
+      if (!qty || qty <= 0) {
+        res.status(400).json({ error: 'Kirim miqdori 0 dan katta bo‘lishi kerak.' });
+        return;
+      }
+
+      const now = Date.now();
+      const supplierName = cleanStr(req.body?.supplierName, 120);
+      const note = cleanStr(req.body?.note, 200);
+      const actorName =
+        cleanStr(req.body?.actorName, 120) || req.sessionUser?.displayName || 'Admin';
+
+      ing.stockQty = Math.round((Number(ing.stockQty || 0) + qty) * 100) / 100;
+      if (typeof req.body?.costPerUnit === 'number' && req.body.costPerUnit >= 0) {
+        ing.costPerUnit = req.body.costPerUnit;
+      }
+      if (supplierName) {
+        ing.supplierName = supplierName;
+      }
+      ing.updatedAt = now;
+
+      store.stockMovements.unshift({
+        id: makeId('mov'),
+        restaurantId: rid,
+        ownerUid: rest.ownerUid,
+        ingredientId: ing.id,
+        ingredientName: ing.name,
+        unit: ing.unit,
+        type: 'in',
+        qty,
+        note: note || (supplierName ? `Do‘kondan kirim (${supplierName})` : 'Do‘kondan kirim'),
+        actorName,
+        createdAt: now,
+      });
+
+      saveStore();
+      broadcastChange(rid);
+      res.json({ ok: true, stockQty: ing.stockQty });
+    },
+  );
+
+  app.delete(
+    '/api/restaurants/:restaurantId/ingredients/:ingredientId',
+    requireRestaurantAccess,
+    (req, res) => {
+      const rid = String(req.params.restaurantId);
+      const iid = String(req.params.ingredientId);
+      store.ingredients = store.ingredients.filter(
+        (i) => !(i.restaurantId === rid && i.id === iid),
+      );
+      store.products.forEach((p) => {
+        if (p.restaurantId === rid && Array.isArray(p.recipe)) {
+          p.recipe = (p.recipe as Array<Record<string, unknown>>).filter(
+            (r) => r.ingredientId !== iid,
+          );
+        }
+      });
+      saveStore();
+      broadcastChange(rid);
+      res.json({ ok: true });
+    },
+  );
+
+  app.patch(
+    '/api/restaurants/:restaurantId/complaints/:complaintId',
+    requireRestaurantAccess,
+    (req: AuthenticatedRequest, res) => {
+      const rid = String(req.params.restaurantId);
+      const cid = String(req.params.complaintId);
+      const complaint = store.complaints.find((c) => c.restaurantId === rid && c.id === cid);
+      if (!complaint) {
+        res.status(404).json({ error: 'Shikoyat topilmadi.' });
+        return;
+      }
+      const allowedStatuses = ['new', 'in_review', 'resolved'];
+      if (req.body?.status && allowedStatuses.includes(String(req.body.status))) {
+        complaint.status = String(req.body.status);
+      }
+      if (req.body?.adminNote !== undefined) {
+        complaint.adminNote = cleanStr(req.body.adminNote, 400);
+      }
+      complaint.resolvedBy =
+        cleanStr(req.body?.resolvedBy, 120) || req.sessionUser?.displayName || 'Admin';
+      complaint.updatedAt = Date.now();
+      saveStore();
+      broadcastChange(rid);
+      res.json({ ok: true });
+    },
+  );
+
   function createOrderInternal(params: {
     restaurant: StoredRestaurant;
     body: Record<string, unknown>;
@@ -1678,18 +2026,27 @@ async function startServer() {
       }
 
       const itemNote = cleanStr(entry.note, 160);
+      const prepMinutes = Math.max(
+        1,
+        Math.min(240, Number(catalogProd?.prepMinutes || prodObj.prepMinutes) || 10),
+      );
+      const itemQty = Math.max(1, Math.min(99, Number(entry.qty) || 1));
+      const itemDone = stages.length === 0;
       return {
         productId,
         categoryId: catId,
         name: cleanStr(catalogProd?.name || prodObj.name, 120),
         unitPrice,
-        qty: Math.max(1, Math.min(99, Number(entry.qty) || 1)),
+        qty: itemQty,
         modifiers: mods,
         ...(itemNote ? { note: itemNote } : {}),
         stages,
         stageIndex: initialStage,
         started: false,
-        done: stages.length === 0,
+        done: itemDone,
+        prepMinutes,
+        prepStartedAt: now,
+        ...(itemDone ? { completedAt: now, slaStatus: 'on_time' } : {}),
       };
     });
 
@@ -1719,12 +2076,50 @@ async function startServer() {
       tableObj?.number || body.tableNumberFallback || body.tableNumber,
       12,
     );
+    const customerNameClean = cleanStr(body.customerName || 'Mehmon', 80);
     const phoneClean = cleanStr(body.customerPhone, 30);
     const addrClean = cleanStr(body.deliveryAddress, 240);
     const noteClean = cleanStr(body.note, 300);
     const staffObj = body.staff as Record<string, unknown> | undefined;
     const staffId = cleanStr(staffObj?.id, 128);
     const staffName = cleanStr(staffObj?.name, 120);
+    const orderPrepMinutes = Math.max(1, ...orderItems.map((i) => i.prepMinutes || 10));
+
+    // Deduct recipe ingredients from warehouse stock on order creation
+    orderItems.forEach((item) => {
+      const catalogProd = store.products.find(
+        (p) => p.restaurantId === rid && p.id === item.productId,
+      );
+      const recipeList = Array.isArray(catalogProd?.recipe)
+        ? (catalogProd.recipe as Array<Record<string, unknown>>)
+        : [];
+      recipeList.forEach((rec) => {
+        const usedQty = Math.round(Number(rec.qty || 0) * item.qty * 100) / 100;
+        if (usedQty <= 0) return;
+        const ing = store.ingredients.find(
+          (x) => x.restaurantId === rid && x.id === String(rec.ingredientId),
+        );
+        if (ing) {
+          ing.stockQty = Math.round((Number(ing.stockQty || 0) - usedQty) * 100) / 100;
+          ing.updatedAt = now;
+          store.stockMovements.unshift({
+            id: makeId('mov'),
+            restaurantId: rid,
+            ownerUid: restaurant.ownerUid,
+            ingredientId: ing.id,
+            ingredientName: ing.name,
+            unit: ing.unit,
+            type: 'out',
+            qty: usedQty,
+            orderId,
+            orderNumber,
+            note: `${item.qty}× ${item.name}`,
+            actorName: staffName || customerNameClean || 'Buyurtma',
+            createdAt: now,
+          });
+        }
+      });
+    });
 
     store.orders.unshift({
       id: orderId,
@@ -1736,7 +2131,7 @@ async function startServer() {
       orderType,
       ...(tableId ? { tableId } : {}),
       ...(resolvedTableNumber ? { tableNumber: resolvedTableNumber } : {}),
-      customerName: cleanStr(body.customerName || 'Mehmon', 80),
+      customerName: customerNameClean,
       ...(phoneClean ? { customerPhone: phoneClean } : {}),
       ...(addrClean ? { deliveryAddress: addrClean } : {}),
       ...(noteClean ? { note: noteClean } : {}),
@@ -1750,6 +2145,9 @@ async function startServer() {
       idempotencyKey: cleanStr(body.idempotencyKey, 128) || makeId('idem'),
       ...(staffId ? { staffId } : {}),
       ...(staffName ? { staffName } : {}),
+      prepMinutes: orderPrepMinutes,
+      prepStartedAt: now,
+      ...(initialStatus === 'ready' ? { readyAtMs: now, slaStatus: 'on_time' } : {}),
       items: orderItems,
       createdAt: now,
       updatedAt: now,
@@ -1843,10 +2241,13 @@ async function startServer() {
 
       const stages = (Array.isArray(item.stages) ? item.stages : []) as string[];
       const stationKey = `station:${stationId}`;
-      const nowStr = new Date().toLocaleTimeString('uz-UZ', {
+      const now = Date.now();
+      const nowStr = new Date(now).toLocaleTimeString('uz-UZ', {
         hour: '2-digit',
         minute: '2-digit',
       });
+      const itemStartMs = Number(item.prepStartedAt || order.prepStartedAt || order.createdAt || now);
+      const itemPrepMin = Number(item.prepMinutes || order.prepMinutes || 10);
 
       if (mode === 'release') {
         const current = Number(item.stageIndex || 0);
@@ -1869,6 +2270,8 @@ async function startServer() {
         if (Number(item.stageIndex) >= stages.length) {
           item.done = true;
           item.readyAt = nowStr;
+          item.completedAt = now;
+          item.slaStatus = computeSlaStatusServer(itemStartMs, itemPrepMin, now);
         }
       } else {
         if (!item.started) {
@@ -1879,6 +2282,8 @@ async function startServer() {
           if (Number(item.stageIndex) >= stages.length) {
             item.done = true;
             item.readyAt = nowStr;
+            item.completedAt = now;
+            item.slaStatus = computeSlaStatusServer(itemStartMs, itemPrepMin, now);
           }
         }
       }
@@ -1891,10 +2296,17 @@ async function startServer() {
           ? 'preparing'
           : String(order.status);
 
-      const now = Date.now();
       order.items = items;
       order.status = nextStatus;
       order.updatedAt = now;
+      if (nextStatus === 'ready' && !order.readyAtMs) {
+        order.readyAtMs = now;
+        order.slaStatus = computeSlaStatusServer(
+          Number(order.prepStartedAt || order.createdAt || now),
+          Number(order.prepMinutes || 10),
+          now,
+        );
+      }
 
       const ticket = store.orderTickets.find((t) => t.restaurantId === rid && t.id === oid);
       if (ticket) {
@@ -1953,13 +2365,39 @@ async function startServer() {
 
       let items = (order.items as Array<Record<string, unknown>>).map((it) => ({ ...it }));
       if (nextStatus === 'ready' || nextStatus === 'served' || nextStatus === 'completed') {
-        const nowStr = new Date().toLocaleTimeString('uz-UZ', {
+        const nowStr = new Date(now).toLocaleTimeString('uz-UZ', {
           hour: '2-digit',
           minute: '2-digit',
         });
-        items = items.map((it) =>
-          it.done ? it : { ...it, done: true, started: false, readyAt: nowStr },
-        );
+        items = items.map((it) => {
+          const itemStart = Number(it.prepStartedAt || order.prepStartedAt || order.createdAt || now);
+          const itemPrep = Number(it.prepMinutes || order.prepMinutes || 10);
+          if (it.done) {
+            return it.completedAt
+              ? it
+              : {
+                  ...it,
+                  completedAt: now,
+                  slaStatus: computeSlaStatusServer(itemStart, itemPrep, now),
+                };
+          }
+          return {
+            ...it,
+            done: true,
+            started: false,
+            readyAt: nowStr,
+            completedAt: now,
+            slaStatus: computeSlaStatusServer(itemStart, itemPrep, now),
+          };
+        });
+        if (!order.readyAtMs) {
+          order.readyAtMs = now;
+          order.slaStatus = computeSlaStatusServer(
+            Number(order.prepStartedAt || order.createdAt || now),
+            Number(order.prepMinutes || 10),
+            now,
+          );
+        }
       }
 
       order.status = nextStatus;
@@ -2129,6 +2567,58 @@ async function startServer() {
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Buyurtma xatosi.' });
     }
+  });
+
+  app.post('/api/public/complaints', (req, res) => {
+    const body = req.body || {};
+    const rid = cleanStr(body.restaurantId, 128);
+    const staffCode = cleanStr(body.staffCode, 120);
+    const rest = store.restaurants.find(
+      (r) => !r.paused && ((rid && r.id === rid) || (staffCode && r.staffCode === staffCode)),
+    );
+    if (!rest) {
+      res.status(404).json({ error: 'Restoran topilmadi.' });
+      return;
+    }
+
+    const message = cleanStr(body.message, 1000);
+    if (message.length < 3) {
+      res.status(400).json({ error: 'Iltimos, fikr yoki shikoyatingizni batafsil yozing.' });
+      return;
+    }
+
+    const allowedCats = ['taom_sifati', 'kechikish', 'xizmat', 'tozalik', 'kassa_narx', 'taklif'];
+    const category = allowedCats.includes(String(body.category))
+      ? String(body.category)
+      : 'taklif';
+    const rating = Math.max(1, Math.min(5, Math.round(Number(body.rating) || 3)));
+    const now = Date.now();
+    const id = makeId('cmp');
+
+    const tableNumber = cleanStr(body.tableNumber, 12);
+    const orderNumber = cleanStr(body.orderNumber, 24);
+    const customerName = cleanStr(body.customerName, 80);
+    const customerPhone = cleanStr(body.customerPhone, 30);
+
+    store.complaints.unshift({
+      id,
+      restaurantId: rest.id,
+      ownerUid: rest.ownerUid,
+      ...(tableNumber ? { tableNumber } : {}),
+      ...(orderNumber ? { orderNumber } : {}),
+      ...(customerName ? { customerName } : {}),
+      ...(customerPhone ? { customerPhone } : {}),
+      category,
+      rating,
+      message,
+      status: 'new',
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    saveStore();
+    broadcastChange(rest.id);
+    res.json({ id });
   });
 
   // --- Vite Dev Middleware OR Static Prod Assets ---

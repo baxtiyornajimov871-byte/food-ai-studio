@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { CheckCircle2, Clock, Flame } from 'lucide-react';
 import { advanceOrderItemStage } from '../../lib/foodService';
+import { SlaTimerBadge } from '../SlaTimerBadge';
 import {
   formatTimestampTime,
   ORDER_SOURCE_LABELS,
+  toTimestampMillis,
   type MenuCategory,
   type Order,
   type OrderItem,
@@ -181,20 +183,29 @@ export function StationKdsView({
                       </p>
                     </div>
 
-                    <span
-                      className={`inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap ${
-                        readyToRelease
-                          ? 'text-emerald-700'
-                          : started
-                            ? 'text-amber-700'
-                            : t.locked
-                              ? 'text-slate-500'
-                              : 'text-sky-700'
-                      }`}
-                    >
-                      {started ? <Flame className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
-                      {statusLabel}
-                    </span>
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <SlaTimerBadge
+                        startedAtMs={t.item.prepStartedAt || toTimestampMillis(t.order.createdAt)}
+                        prepMinutes={t.item.prepMinutes || t.order.prepMinutes || 10}
+                        completedAtMs={t.item.completedAt}
+                        slaStatus={t.item.slaStatus}
+                        compact
+                      />
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap ${
+                          readyToRelease
+                            ? 'text-emerald-700'
+                            : started
+                              ? 'text-amber-700'
+                              : t.locked
+                                ? 'text-slate-500'
+                                : 'text-sky-700'
+                        }`}
+                      >
+                        {started ? <Flame className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
+                        {statusLabel}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="mt-3">

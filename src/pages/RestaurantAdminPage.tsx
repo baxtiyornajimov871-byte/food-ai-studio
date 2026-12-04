@@ -34,7 +34,11 @@ import {
 } from '../lib/foodService';
 import { IMAGE_PRESET_OPTIONS } from '../lib/images';
 import { FoodImage } from '../components/FoodImage';
+import { InventoryTab } from '../components/admin/InventoryTab';
+import { ComplaintsTab } from '../components/admin/ComplaintsTab';
+import { AdminTerminalTab } from '../components/admin/AdminTerminalTab';
 import {
+  computeSlaInfo,
   formatTimestampDateTime,
   formatUzs,
   toTimestampMillis,
@@ -45,18 +49,23 @@ import {
   STATION_TYPE_LABELS,
   type AuditLog,
   type CategoryWorkflow,
+  type CustomerComplaint,
   type CustomerRecord,
+  type Ingredient,
   type MenuCategory,
   type Order,
   type PaymentRecord,
   type Product,
+  type ProductIngredientItem,
   type ProductModifier,
   type Restaurant,
   type RestaurantTable,
+  type SlaStatus,
   type StaffMember,
   type StaffRole,
   type Station,
   type StationType,
+  type StockMovement,
 } from '../types/food';
 
 type AdminTab =
@@ -65,6 +74,9 @@ type AdminTab =
   | 'stations'
   | 'menu'
   | 'routes'
+  | 'inventory'
+  | 'complaints'
+  | 'terminal'
   | 'staff'
   | 'customers'
   | 'reports';
@@ -75,10 +87,52 @@ const TABS: Array<{ key: AdminTab; label: string }> = [
   { key: 'stations', label: 'Ish turkumlari' },
   { key: 'menu', label: 'Menyu va mahsulotlar' },
   { key: 'routes', label: 'Ish jarayoni' },
+  { key: 'inventory', label: 'Ombor va Masalliqlar' },
+  { key: 'complaints', label: 'Mijozlar shikoyati' },
+  { key: 'terminal', label: 'Terminal' },
   { key: 'staff', label: 'Xodimlar' },
   { key: 'customers', label: 'Mijozlar' },
   { key: 'reports', label: 'Hisobotlar va Sozlamalar' },
 ];
+
+function computeSlaBreakdown(ordersList: Order[]) {
+  const valid = ordersList.filter((o) => o.status !== 'cancelled');
+  const now = Date.now();
+  let onTime = 0;
+  let late5 = 0;
+  let late5Plus = 0;
+
+  valid.forEach((o) => {
+    let sla: SlaStatus | undefined = o.slaStatus;
+    if (!sla) {
+      const start = o.prepStartedAt || toTimestampMillis(o.createdAt);
+      if (start) {
+        sla = computeSlaInfo({
+          startedAtMs: start,
+          prepMinutes: o.prepMinutes || 10,
+          completedAtMs: o.readyAtMs,
+          nowMs: now,
+        }).status;
+      }
+    }
+    if (sla === 'late_5_plus') late5Plus += 1;
+    else if (sla === 'late_5') late5 += 1;
+    else onTime += 1;
+  });
+
+  const total = onTime + late5 + late5Plus;
+  const pct = (count: number) => (total > 0 ? Math.round((count / total) * 100) : 0);
+
+  return {
+    total,
+    onTime,
+    late5,
+    late5Plus,
+    onTimePct: pct(onTime),
+    late5Pct: pct(late5),
+    late5PlusPct: pct(late5Plus),
+  };
+}
 
 export function RestaurantAdminPage({
   restaurantId,
@@ -103,6 +157,9 @@ export function RestaurantAdminPage({
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [stockMovements, setStockMovements] = useState<StockMovement[]>([]);
+  const [complaints, setComplaints] = useState<CustomerComplaint[]>([]);
   const [copyToast, setCopyToast] = useState<string | null>(null);
 
   // Modals & forms
@@ -167,6 +224,9 @@ export function RestaurantAdminPage({
       onCustomers: setCustomers,
       onPayments: setPayments,
       onAuditLogs: setAuditLogs,
+      onIngredients: setIngredients,
+      onStockMovements: setStockMovements,
+      onComplaints: setComplaints,
     });
   }, [user, restaurant?.id, canManage]);
 
@@ -302,6 +362,13 @@ export function RestaurantAdminPage({
     };
   }, [filteredReportOrders, payments]);
 
+  const overviewSla = useMemo(() => computeSlaBreakdown(orders), [orders]);
+  const reportSla = useMemo(() => computeSlaBreakdown(filteredReportOrders), [filteredReportOrders]);
+  const newComplaintsCount = useMemo(
+    () => complaints.filter((c) => c.status === 'new').length,
+    [complaints],
+  );
+
   const exportCsvReport = () => {
     const headers = ['Buyurtma', 'Sana', 'Manba', 'Stol', 'Mijoz', 'Holat', 'To‘lov', 'Summa'];
     const rows = filteredReportOrders.map((o) => [
@@ -395,6 +462,7 @@ export function RestaurantAdminPage({
   const qrMenuUrl = `${originBase}/#/qr/${encodeURIComponent(restaurant.staffCode)}`;
   const staffUrl = `${originBase}/#/staff/${encodeURIComponent(restaurant.staffCode)}`;
   const displayUrl = `${originBase}/#/display/${encodeURIComponent(restaurant.staffCode)}`;
+  const complaintUrl = `${originBase}/#/complaint/${encodeURIComponent(restaurant.staffCode)}`;
 
   const filteredCustomers = customers.filter((c) => {
     const q = custQuery.trim().toLowerCase();
@@ -445,13 +513,22 @@ export function RestaurantAdminPage({
                   item.key === 'overview' ? '' : `/${item.key}`
                 }`;
               }}
-              className={`px-3.5 py-2.5 rounded-lg text-left text-sm font-semibold transition-colors whitespace-nowrap ${
+              className={`px-3.5 py-2.5 rounded-lg text-left text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-between gap-2 ${
                 tab === item.key
                   ? 'bg-[#254432] text-white'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              {item.label}
+              <span>{item.label}</span>
+              {item.key === 'complaints' && newComplaintsCount > 0 && (
+                <span
+                  className={`font-mono-num text-xs ${
+                    tab === item.key ? 'text-emerald-200' : 'text-red-700'
+                  }`}
+                >
+                  {newComplaintsCount}
+                </span>
+              )}
             </button>
           ))}
         </aside>
@@ -487,6 +564,11 @@ export function RestaurantAdminPage({
                 </div>
               </div>
 
+              <SlaBreakdownCard
+                title="Tayyorlash vaqti va kechikish statistikasi (3 rang)"
+                stats={overviewSla}
+              />
+
               {/* Public & Staff Access Links */}
               <div className="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
                 <div className="md:col-span-8 space-y-4">
@@ -504,6 +586,7 @@ export function RestaurantAdminPage({
                     { label: 'Mijozlar onlayn menyusi', url: orderUrl },
                     { label: 'Xodimlar terminali (Kassa / Oshxona / Bar)', url: staffUrl },
                     { label: 'Mijozlar jonli ekrani (Display)', url: displayUrl },
+                    { label: 'Mijozlar shikoyat va taklif QR sahifasi', url: complaintUrl },
                   ].map((linkItem) => (
                     <div
                       key={linkItem.label}
@@ -1098,6 +1181,47 @@ export function RestaurantAdminPage({
             </div>
           )}
 
+          {/* INVENTORY & RECIPES */}
+          {tab === 'inventory' && (
+            <InventoryTab
+              restaurant={restaurant}
+              actorName={user.displayName}
+              ingredients={ingredients}
+              stockMovements={stockMovements}
+              products={products}
+              categories={categories}
+              onNotice={showNotice}
+            />
+          )}
+
+          {/* COMPLAINTS & QR */}
+          {tab === 'complaints' && (
+            <ComplaintsTab
+              restaurant={restaurant}
+              actorName={user.displayName}
+              complaints={complaints}
+              tables={tables}
+              originBase={originBase}
+              onCopyLink={copyLink}
+              onDownloadQrSvg={downloadQrSvg}
+              onNotice={showNotice}
+            />
+          )}
+
+          {/* ADMIN TERMINAL */}
+          {tab === 'terminal' && (
+            <AdminTerminalTab
+              restaurant={restaurant}
+              actorName={user.displayName}
+              categories={categories}
+              products={products}
+              ingredients={ingredients}
+              tables={tables}
+              stations={stations}
+              onNotice={showNotice}
+            />
+          )}
+
           {/* STAFF */}
           {tab === 'staff' && (
             <div className="space-y-4">
@@ -1312,6 +1436,11 @@ export function RestaurantAdminPage({
                     </p>
                   </div>
                 </div>
+
+                <SlaBreakdownCard
+                  title="Tanlangan davr uchun tayyorlash vaqti va kechikish ulushi (%)"
+                  stats={reportSla}
+                />
               </div>
 
               <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
@@ -1623,6 +1752,7 @@ export function RestaurantAdminPage({
                 active: productModal.active !== false,
                 popular: Boolean(productModal.popular),
                 modifiers: productModal.modifiers || [],
+                recipe: productModal.recipe || [],
               });
               setProductModal(null);
             }}
@@ -1799,6 +1929,94 @@ export function RestaurantAdminPage({
                   </button>
                 </div>
               ))}
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-700">
+                  Mahsulot masalliqlari (Retsept)
+                </span>
+                <button
+                  type="button"
+                  disabled={ingredients.length === 0}
+                  onClick={() => {
+                    const first = ingredients[0];
+                    if (!first) return;
+                    setProductModal({
+                      ...productModal,
+                      recipe: [
+                        ...(productModal.recipe || []),
+                        {
+                          ingredientId: first.id,
+                          ingredientName: first.name,
+                          qty: 1,
+                          unit: first.unit,
+                        },
+                      ],
+                    });
+                  }}
+                  className="text-xs font-semibold text-[#254432] disabled:opacity-40"
+                >
+                  + Masalliq qo‘shish
+                </button>
+              </div>
+              {ingredients.length === 0 ? (
+                <p className="text-[11px] text-slate-500">
+                  Avval &quot;Ombor va Masalliqlar&quot; bo‘limidan masalliqlar qo‘shing.
+                </p>
+              ) : (
+                (productModal.recipe || []).map((rec: ProductIngredientItem, idx: number) => (
+                  <div key={`${rec.ingredientId}-${idx}`} className="flex gap-2 items-center">
+                    <select
+                      value={rec.ingredientId}
+                      onChange={(e) => {
+                        const ing = ingredients.find((x) => x.id === e.target.value);
+                        if (!ing) return;
+                        const next = [...(productModal.recipe || [])];
+                        next[idx] = {
+                          ...rec,
+                          ingredientId: ing.id,
+                          ingredientName: ing.name,
+                          unit: ing.unit,
+                        };
+                        setProductModal({ ...productModal, recipe: next });
+                      }}
+                      className="flex-1 h-8 px-2 rounded border border-slate-200 text-xs bg-white"
+                    >
+                      {ingredients.map((ing) => (
+                        <option key={ing.id} value={ing.id}>
+                          {ing.name} ({ing.unit})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min={0.01}
+                      value={rec.qty}
+                      onChange={(e) => {
+                        const next = [...(productModal.recipe || [])];
+                        next[idx] = { ...rec, qty: Number(e.target.value) };
+                        setProductModal({ ...productModal, recipe: next });
+                      }}
+                      className="w-20 h-8 px-2 rounded border border-slate-200 text-xs font-mono-num bg-white"
+                    />
+                    <span className="text-xs text-slate-500 w-10 shrink-0">{rec.unit}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProductModal({
+                          ...productModal,
+                          recipe: (productModal.recipe || []).filter((_, i) => i !== idx),
+                        })
+                      }
+                      className="text-red-600 p-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
 
             <div className="flex gap-4 text-xs font-semibold">
@@ -1998,6 +2216,97 @@ function ModalBox({
           </button>
         </div>
         {children}
+      </div>
+    </div>
+  );
+}
+
+function SlaBreakdownCard({
+  title,
+  stats,
+}: {
+  title: string;
+  stats: ReturnType<typeof computeSlaBreakdown>;
+}) {
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Buyurtma tushgandan tayyor bo‘lguncha belgilangan vaqt bo‘yicha 3 xil ko‘rsatkich
+          </p>
+        </div>
+        <span className="font-mono-num text-xs font-semibold text-slate-600">
+          Jami baholangan: {stats.total} ta
+        </span>
+      </div>
+
+      {/* 3-Color Stacked Bar */}
+      <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden flex">
+        {stats.total > 0 && (
+          <>
+            {stats.onTimePct > 0 && (
+              <div
+                style={{ width: `${stats.onTimePct}%` }}
+                className="bg-emerald-600 transition-all"
+                title={`Vaqtida: ${stats.onTimePct}%`}
+              />
+            )}
+            {stats.late5Pct > 0 && (
+              <div
+                style={{ width: `${stats.late5Pct}%` }}
+                className="bg-amber-500 transition-all"
+                title={`5 daqiqagacha kechikdi: ${stats.late5Pct}%`}
+              />
+            )}
+            {stats.late5PlusPct > 0 && (
+              <div
+                style={{ width: `${stats.late5PlusPct}%` }}
+                className="bg-red-600 transition-all"
+                title={`5+ daqiqa kechikdi: ${stats.late5PlusPct}%`}
+              />
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-emerald-800">Vaqtida yetkazildi</p>
+            <p className="text-[11px] text-emerald-700 font-mono-num mt-0.5">
+              {stats.onTime} ta buyurtma
+            </p>
+          </div>
+          <span className="font-mono-num text-2xl font-extrabold text-emerald-700">
+            {stats.onTimePct}%
+          </span>
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-amber-900">5 daqiqagacha kechikdi</p>
+            <p className="text-[11px] text-amber-800 font-mono-num mt-0.5">
+              {stats.late5} ta buyurtma
+            </p>
+          </div>
+          <span className="font-mono-num text-2xl font-extrabold text-amber-800">
+            {stats.late5Pct}%
+          </span>
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-300 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-red-900">5+ daqiqa kechikdi</p>
+            <p className="text-[11px] text-red-700 font-mono-num mt-0.5">
+              {stats.late5Plus} ta buyurtma
+            </p>
+          </div>
+          <span className="font-mono-num text-2xl font-extrabold text-red-700">
+            {stats.late5PlusPct}%
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -2,7 +2,12 @@ import { apiFetch, emitLocalSync, hydrateTimestamps, subscribeServerEvents } fro
 import type {
   AuditLog,
   CategoryWorkflow,
+  ComplaintCategory,
+  ComplaintStatus,
+  CustomerComplaint,
   CustomerRecord,
+  Ingredient,
+  IngredientUnit,
   MenuCategory,
   Order,
   OrderSource,
@@ -13,6 +18,7 @@ import type {
   PaymentRecord,
   PaymentStatus,
   Product,
+  ProductIngredientItem,
   ProductModifier,
   Restaurant,
   RestaurantAdmin,
@@ -21,6 +27,7 @@ import type {
   StaffRole,
   Station,
   StationType,
+  StockMovement,
   TableHallStatus,
 } from '../types/food';
 
@@ -302,6 +309,9 @@ export function subscribeRestaurantOperations(
     onCustomers?: (items: CustomerRecord[]) => void;
     onPayments?: (items: PaymentRecord[]) => void;
     onAuditLogs?: (items: AuditLog[]) => void;
+    onIngredients?: (items: Ingredient[]) => void;
+    onStockMovements?: (items: StockMovement[]) => void;
+    onComplaints?: (items: CustomerComplaint[]) => void;
   },
 ): Unsubscribe {
   return createPolledSubscription(
@@ -317,6 +327,9 @@ export function subscribeRestaurantOperations(
         customers: CustomerRecord[];
         payments: PaymentRecord[];
         auditLogs: AuditLog[];
+        ingredients: Ingredient[];
+        stockMovements: StockMovement[];
+        complaints: CustomerComplaint[];
       }>(`/api/restaurants/${encodeURIComponent(restaurantId)}/operations`);
     },
     (data) => {
@@ -330,6 +343,9 @@ export function subscribeRestaurantOperations(
       callbacks.onCustomers?.(data.customers || []);
       callbacks.onPayments?.(data.payments || []);
       callbacks.onAuditLogs?.(data.auditLogs || []);
+      callbacks.onIngredients?.(data.ingredients || []);
+      callbacks.onStockMovements?.(data.stockMovements || []);
+      callbacks.onComplaints?.(data.complaints || []);
     },
     restaurantId,
   );
@@ -451,6 +467,7 @@ export async function saveProduct(
     active: boolean;
     popular: boolean;
     modifiers: ProductModifier[];
+    recipe?: ProductIngredientItem[];
   },
 ): Promise<string> {
   const res = await apiFetch<{ id: string }>(
@@ -659,4 +676,93 @@ export async function updateOrderStatusAndPayment(params: {
     },
   );
   emitLocalSync(restaurant.id);
+}
+
+// --- Warehouse Ingredients & Complaints ---
+
+export async function saveIngredient(
+  restaurant: Restaurant,
+  input: {
+    id?: string;
+    name: string;
+    unit: IngredientUnit;
+    stockQty: number;
+    minStockQty: number;
+    costPerUnit?: number;
+    supplierName?: string;
+    actorName?: string;
+  },
+): Promise<string> {
+  const res = await apiFetch<{ id: string }>(
+    `/api/restaurants/${encodeURIComponent(restaurant.id)}/ingredients`,
+    {
+      method: 'POST',
+      body: input,
+    },
+  );
+  emitLocalSync(restaurant.id);
+  return res.id;
+}
+
+export async function stockInIngredient(
+  restaurant: Restaurant,
+  ingredientId: string,
+  input: {
+    qty: number;
+    costPerUnit?: number;
+    supplierName?: string;
+    note?: string;
+    actorName?: string;
+  },
+): Promise<void> {
+  await apiFetch(
+    `/api/restaurants/${encodeURIComponent(restaurant.id)}/ingredients/${encodeURIComponent(ingredientId)}/stock-in`,
+    {
+      method: 'POST',
+      body: input,
+    },
+  );
+  emitLocalSync(restaurant.id);
+}
+
+export async function deleteIngredient(restaurantId: string, ingredientId: string): Promise<void> {
+  await apiFetch(
+    `/api/restaurants/${encodeURIComponent(restaurantId)}/ingredients/${encodeURIComponent(ingredientId)}`,
+    { method: 'DELETE' },
+  );
+  emitLocalSync(restaurantId);
+}
+
+export async function submitPublicComplaint(input: {
+  restaurantId?: string;
+  staffCode?: string;
+  tableNumber?: string;
+  orderNumber?: string;
+  customerName?: string;
+  customerPhone?: string;
+  category: ComplaintCategory;
+  rating: number;
+  message: string;
+}): Promise<{ id: string }> {
+  const res = await apiFetch<{ id: string }>('/api/public/complaints', {
+    method: 'POST',
+    body: input,
+  });
+  emitLocalSync(input.restaurantId);
+  return res;
+}
+
+export async function updateComplaintStatus(
+  restaurantId: string,
+  complaintId: string,
+  updates: { status?: ComplaintStatus; adminNote?: string; resolvedBy?: string },
+): Promise<void> {
+  await apiFetch(
+    `/api/restaurants/${encodeURIComponent(restaurantId)}/complaints/${encodeURIComponent(complaintId)}`,
+    {
+      method: 'PATCH',
+      body: updates,
+    },
+  );
+  emitLocalSync(restaurantId);
 }
