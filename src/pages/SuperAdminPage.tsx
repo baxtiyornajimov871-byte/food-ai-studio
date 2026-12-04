@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, Plus, Shield, X } from 'lucide-react';
+import { Eye, EyeOff, LogOut, MailCheck, Plus, RefreshCw, Shield, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { PasswordLoginCard } from '../components/PasswordLoginCard';
 import {
   createRestaurantWithCoreStations,
   deleteAdminRecord,
   deleteRestaurantBySuperAdmin,
+  provisionRestaurantAdminAccount,
   saveRestaurantAdmin,
   subscribeAllAdmins,
   subscribeAllRestaurants,
@@ -12,6 +14,7 @@ import {
   toggleRestaurantPaused,
   updateRestaurantLimitsBySuperAdmin,
 } from '../lib/foodService';
+import { normalizeLoginToEmail } from '../lib/firebase';
 import {
   SUPER_ADMIN_EMAIL,
   type Restaurant,
@@ -19,18 +22,30 @@ import {
 } from '../types/food';
 
 export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: string }) {
-  const { user, loading, isSuperAdmin, signInWithGoogle, signOut, authError } = useAuth();
+  const {
+    user,
+    loading,
+    isSuperAdmin,
+    isSuperAdminPendingVerification,
+    resendVerificationEmail,
+    refreshAuthUser,
+    signOut,
+  } = useAuth();
   const [tab, setTab] = useState<'overview' | 'admins' | 'restaurants'>(
     initialTab === 'admins' || initialTab === 'restaurants' ? initialTab : 'overview',
   );
 
   const [admins, setAdmins] = useState<RestaurantAdmin[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
 
   const [adminModal, setAdminModal] = useState<{
     id?: string;
     name: string;
+    login: string;
     email: string;
+    password: string;
     phone: string;
     restaurantLimit: number;
     stationLimit: number;
@@ -42,6 +57,8 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
     restaurantType: string;
     restaurantAddress: string;
   } | null>(null);
+  const [showAdminPass, setShowAdminPass] = useState(false);
+  const [adminSaveError, setAdminSaveError] = useState<string | null>(null);
 
   const [restLimitModal, setRestLimitModal] = useState<Restaurant | null>(null);
   const [saving, setSaving] = useState(false);
@@ -66,33 +83,102 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#0F172A] text-slate-100 flex items-center justify-center p-6">
-        <div className="bg-[#1E293B] border border-slate-700 rounded-2xl p-8 max-w-md w-full space-y-5">
-          <div className="flex items-center gap-2.5 text-emerald-400">
-            <Shield className="w-5 h-5" />
-            <span className="text-xs font-bold">YOPIQ BOSHQARUV</span>
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold">Super Admin kirishi</h1>
-            <p className="text-sm text-slate-300 mt-2">
-              Ushbu panel faqat FOOD platformasi egasi ({SUPER_ADMIN_EMAIL}) uchun mo‘ljallangan.
-            </p>
-          </div>
-          {authError && <p className="text-xs text-red-300">{authError}</p>}
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            className="w-full h-11 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition-colors"
-          >
-            Google orqali kirish
-          </button>
-          <div className="pt-3 border-t border-slate-700 flex justify-between text-xs text-slate-400">
+      <PasswordLoginCard
+        badge="YOPIQ BOSHQARUV"
+        badgeIcon={<Shield className="w-4 h-4" />}
+        title="Super Admin kirishi"
+        subtitle={`Ushbu panel faqat FOOD platformasi egasi (${SUPER_ADMIN_EMAIL}) uchun mo‘ljallangan.`}
+        theme="dark"
+        allowRegister
+        loginTabLabel="Kirish"
+        registerTabLabel="Parol o‘rnatish"
+        defaultLogin={SUPER_ADMIN_EMAIL}
+        loginLabel="Super Admin Email"
+        loginPlaceholder={SUPER_ADMIN_EMAIL}
+        verifyEmailOnRegister
+        hideNameOnRegister
+        footer={
+          <>
             <a href="#/" className="hover:text-white">
               ← Bosh sahifa
             </a>
             <a href="#/admin" className="hover:text-white">
               Restoran admini kirishi →
             </a>
+          </>
+        }
+      />
+    );
+  }
+
+  if (isSuperAdminPendingVerification) {
+    return (
+      <div className="min-h-screen bg-[#0F172A] text-slate-100 flex items-center justify-center p-6">
+        <div className="bg-[#1E293B] border border-slate-700 rounded-2xl p-8 max-w-md w-full space-y-5">
+          <div className="flex items-center gap-2.5 text-emerald-400">
+            <MailCheck className="w-5 h-5" />
+            <span className="text-xs font-bold">EMAIL TASDIQLASH</span>
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold">Pochtangizni tasdiqlang</h1>
+            <p className="text-sm text-slate-300 mt-2 leading-relaxed">
+              Super Admin huquqini faollashtirish uchun <strong>{user.email}</strong> pochtangizga yuborilgan tasdiqlash havolasini oching, so‘ng pastdagi tugmani bosing.
+            </p>
+          </div>
+          {verifyMessage && (
+            <p className="text-xs text-emerald-200 bg-emerald-950/60 border border-emerald-800 rounded-xl p-3">
+              {verifyMessage}
+            </p>
+          )}
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              disabled={verifyBusy}
+              onClick={async () => {
+                setVerifyBusy(true);
+                setVerifyMessage(null);
+                try {
+                  const ok = await refreshAuthUser();
+                  if (!ok) {
+                    setVerifyMessage('Email hali tasdiqlanmagan. Gmail pochtangizdagi (Spam papkasini ham tekshiring) havolani bosing.');
+                  }
+                } catch (err) {
+                  setVerifyMessage(err instanceof Error ? err.message : 'Tekshirishda xatolik.');
+                } finally {
+                  setVerifyBusy(false);
+                }
+              }}
+              className="w-full h-11 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center justify-center gap-2"
+            >
+              <RefreshCw className="w-4 h-4" />
+              {verifyBusy ? 'Tekshirilmoqda...' : 'Tasdiqladim, kirishni tekshirish'}
+            </button>
+            <button
+              type="button"
+              disabled={verifyBusy}
+              onClick={async () => {
+                setVerifyBusy(true);
+                try {
+                  await resendVerificationEmail();
+                  setVerifyMessage('Tasdiqlash xati qayta yuborildi.');
+                } catch (err) {
+                  setVerifyMessage(err instanceof Error ? err.message : 'Xat yuborilmadi.');
+                } finally {
+                  setVerifyBusy(false);
+                }
+              }}
+              className="w-full h-10 rounded-xl border border-slate-600 text-slate-200 text-xs font-semibold hover:bg-slate-800"
+            >
+              Tasdiqlash xatini qayta yuborish
+            </button>
+          </div>
+          <div className="pt-3 border-t border-slate-700 flex justify-between text-xs text-slate-400">
+            <a href="#/" className="hover:text-white">
+              ← Bosh sahifa
+            </a>
+            <button type="button" onClick={signOut} className="hover:text-white">
+              Chiqish
+            </button>
           </div>
         </div>
       </div>
@@ -131,12 +217,30 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
     e.preventDefault();
     if (!adminModal || saving) return;
     setSaving(true);
+    setAdminSaveError(null);
     try {
+      let resolvedEmail = adminModal.email.trim().toLowerCase() || normalizeLoginToEmail(adminModal.login);
+      let resolvedLogin = adminModal.login.trim();
+      let resolvedOwnerUid: string | undefined;
+
+      if (!adminModal.id) {
+        const provisioned = await provisionRestaurantAdminAccount({
+          name: adminModal.name,
+          loginOrEmail: adminModal.login,
+          password: adminModal.password,
+        });
+        resolvedEmail = provisioned.email;
+        resolvedLogin = provisioned.login;
+        resolvedOwnerUid = provisioned.uid;
+      }
+
       const adminId = await saveRestaurantAdmin({
         id: adminModal.id,
         name: adminModal.name,
-        email: adminModal.email,
+        login: resolvedLogin,
+        email: resolvedEmail,
         phone: adminModal.phone,
+        ownerUid: resolvedOwnerUid,
         restaurantLimit: adminModal.restaurantLimit,
         stationLimit: adminModal.stationLimit,
         staffLimit: adminModal.staffLimit,
@@ -147,7 +251,7 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
       if (!adminModal.id && adminModal.alsoCreateRestaurant && adminModal.restaurantName.trim()) {
         await createRestaurantWithCoreStations({
           adminId,
-          ownerUid: user.uid, // Claimed automatically when invited admin signs in
+          ownerUid: resolvedOwnerUid || user.uid,
           name: adminModal.restaurantName,
           restaurantType: adminModal.restaurantType || 'Restoran / Fast-food',
           address: adminModal.restaurantAddress || 'Toshkent',
@@ -158,6 +262,8 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
         });
       }
       setAdminModal(null);
+    } catch (err) {
+      setAdminSaveError(err instanceof Error ? err.message : 'Administrator saqlanmadi.');
     } finally {
       setSaving(false);
     }
@@ -242,15 +348,19 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                     Yangi restoran administratori va limiti
                   </h2>
                   <p className="text-sm text-slate-600 mt-1">
-                    Administratorning Google pochtasini kiriting va restoranlar, ish turkumlari hamda xodimlar limitini belgilang.
+                    Administrator uchun login va parol bering hamda restoranlar, ish turkumlari va xodimlar limitini belgilang.
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    setAdminSaveError(null);
+                    setShowAdminPass(false);
                     setAdminModal({
                       name: '',
+                      login: '',
                       email: '',
+                      password: '',
                       phone: '',
                       restaurantLimit: 1,
                       stationLimit: 8,
@@ -261,8 +371,8 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                       restaurantName: '',
                       restaurantType: 'Burger, Lavash va Pitsa',
                       restaurantAddress: 'Toshkent',
-                    })
-                  }
+                    });
+                  }}
                   className="px-4 py-2.5 rounded-xl bg-[#254432] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" /> Admin yaratish
@@ -282,10 +392,14 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    setAdminSaveError(null);
+                    setShowAdminPass(false);
                     setAdminModal({
                       name: '',
+                      login: '',
                       email: '',
+                      password: '',
                       phone: '',
                       restaurantLimit: 1,
                       stationLimit: 8,
@@ -296,8 +410,8 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                       restaurantName: '',
                       restaurantType: 'Restoran / Fast-food',
                       restaurantAddress: 'Toshkent',
-                    })
-                  }
+                    });
+                  }}
                   className="px-4 py-2 rounded-xl bg-[#254432] text-white text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" /> Admin yaratish
@@ -327,7 +441,7 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5 font-mono-num">
-                          {a.email} · Tarif: {a.plan} · Limitlar: {a.restaurantLimit} restoran /{' '}
+                          Login: {a.login || a.email} · Tarif: {a.plan} · Limitlar: {a.restaurantLimit} restoran /{' '}
                           {a.stationLimit} turkum / {a.staffLimit} xodim
                         </p>
                       </div>
@@ -335,11 +449,14 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            setAdminSaveError(null);
                             setAdminModal({
                               id: a.id,
                               name: a.name,
+                              login: a.login || a.email,
                               email: a.email,
+                              password: '',
                               phone: a.phone || '',
                               restaurantLimit: a.restaurantLimit,
                               stationLimit: a.stationLimit,
@@ -350,8 +467,8 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                               restaurantName: '',
                               restaurantType: '',
                               restaurantAddress: '',
-                            })
-                          }
+                            });
+                          }}
                           className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700"
                         >
                           Tahrirlash
@@ -464,7 +581,7 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
               </button>
             </div>
             <form onSubmit={handleSaveAdmin} className="space-y-3 text-sm">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Administrator ismi
@@ -473,22 +590,50 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                     required
                     value={adminModal.name}
                     onChange={(e) => setAdminModal({ ...adminModal, name: e.target.value })}
+                    placeholder="Masalan: Sardor Karimov"
                     className="w-full h-10 px-3 rounded-xl border border-slate-200"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Google Email
+                    Login (yoki Email)
                   </label>
                   <input
-                    type="email"
+                    type="text"
                     required
-                    value={adminModal.email}
-                    onChange={(e) => setAdminModal({ ...adminModal, email: e.target.value })}
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200"
+                    disabled={Boolean(adminModal.id)}
+                    value={adminModal.login}
+                    onChange={(e) => setAdminModal({ ...adminModal, login: e.target.value })}
+                    placeholder="Masalan: oshmarkaz"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 disabled:bg-slate-50 disabled:text-slate-500"
                   />
                 </div>
               </div>
+              {!adminModal.id && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Kirish paroli (kamida 6 ta belgi)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showAdminPass ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={adminModal.password}
+                      onChange={(e) => setAdminModal({ ...adminModal, password: e.target.value })}
+                      placeholder="••••••"
+                      className="w-full h-10 px-3 pr-10 rounded-xl border border-slate-200"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAdminPass((p) => !p)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    >
+                      {showAdminPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Telefon</label>
@@ -594,6 +739,12 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                     </div>
                   )}
                 </div>
+              )}
+
+              {adminSaveError && (
+                <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
+                  {adminSaveError}
+                </p>
               )}
 
               <button

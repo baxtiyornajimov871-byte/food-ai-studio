@@ -1,3 +1,11 @@
+import { deleteApp, initializeApp } from 'firebase/app';
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  updateProfile,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -15,7 +23,14 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import {
+  db,
+  firebaseConfig,
+  formatAuthErrorUz,
+  handleFirestoreError,
+  normalizeLoginToEmail,
+  OperationType,
+} from './firebase';
 import { FOOD_IMAGES } from './images';
 import type {
   AuditLog,
@@ -87,12 +102,63 @@ export function subscribeAllRestaurants(cb: (restaurants: Restaurant[]) => void)
   );
 }
 
+export async function provisionRestaurantAdminAccount(input: {
+  name: string;
+  loginOrEmail: string;
+  password: string;
+}): Promise<{ uid: string; email: string; login: string }> {
+  const authEmail = normalizeLoginToEmail(input.loginOrEmail);
+  const login = cleanString(input.loginOrEmail, 80);
+  if (!authEmail) {
+    throw new Error('Administrator logini yoki emailini kiriting.');
+  }
+  if (!input.password || input.password.length < 6) {
+    throw new Error('Parol kamida 6 ta belgidan iborat bo‘lishi kerak.');
+  }
+
+  const secondaryApp = initializeApp(firebaseConfig, `provision_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+  const secondaryAuth = getAuth(secondaryApp);
+  try {
+    try {
+      const cred = await createUserWithEmailAndPassword(secondaryAuth, authEmail, input.password);
+      const cleanName = cleanString(input.name, 120);
+      if (cleanName) {
+        await updateProfile(cred.user, { displayName: cleanName });
+      }
+      return { uid: cred.user.uid, email: authEmail, login };
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/email-already-in-use') {
+        try {
+          const existingCred = await signInWithEmailAndPassword(
+            secondaryAuth,
+            authEmail,
+            input.password,
+          );
+          return { uid: existingCred.user.uid, email: authEmail, login };
+        } catch {
+          throw new Error('Bu login/email allaqachon band. Boshqa login kiriting.');
+        }
+      }
+      throw new Error(formatAuthErrorUz(err));
+    }
+  } finally {
+    await firebaseSignOut(secondaryAuth).catch(() => {});
+    await deleteApp(secondaryApp).catch(() => {});
+  }
+}
+
 export async function saveRestaurantAdmin(
   input: {
     id?: string;
     name: string;
+    login?: string;
     email: string;
     phone?: string;
+    ownerUid?: string;
     restaurantLimit: number;
     stationLimit: number;
     staffLimit: number;
@@ -103,6 +169,9 @@ export async function saveRestaurantAdmin(
   const id = input.id || makeId('adm');
   const path = `restaurantAdmins/${id}`;
   const ref = doc(db, 'restaurantAdmins', id);
+  const normalizedEmail = cleanString(input.email, 200).toLowerCase();
+  const cleanLogin = cleanString(input.login, 80);
+  const cleanOwnerUid = cleanString(input.ownerUid, 128);
   try {
     const existing = input.id ? await getDoc(ref) : null;
     if (existing && existing.exists()) {
@@ -110,7 +179,7 @@ export async function saveRestaurantAdmin(
       const payload: Record<string, unknown> = {
         ...prev,
         name: cleanString(input.name, 120),
-        email: cleanString(input.email, 200),
+        email: normalizedEmail,
         restaurantLimit: Math.max(1, Math.min(100, Number(input.restaurantLimit) || 1)),
         stationLimit: Math.max(2, Math.min(100, Number(input.stationLimit) || 8)),
         staffLimit: Math.max(1, Math.min(500, Number(input.staffLimit) || 20)),
@@ -118,6 +187,8 @@ export async function saveRestaurantAdmin(
         paused: Boolean(input.paused),
         updatedAt: serverTimestamp(),
       };
+      if (cleanLogin) payload.login = cleanLogin;
+      if (cleanOwnerUid) payload.ownerUid = cleanOwnerUid;
       if (cleanString(input.phone, 40)) {
         payload.phone = cleanString(input.phone, 40);
       } else {
@@ -128,7 +199,7 @@ export async function saveRestaurantAdmin(
       const payload: Record<string, unknown> = {
         id,
         name: cleanString(input.name, 120),
-        email: cleanString(input.email, 200),
+        email: normalizedEmail,
         restaurantLimit: Math.max(1, Math.min(100, Number(input.restaurantLimit) || 1)),
         stationLimit: Math.max(2, Math.min(100, Number(input.stationLimit) || 8)),
         staffLimit: Math.max(1, Math.min(500, Number(input.staffLimit) || 20)),
@@ -137,6 +208,8 @@ export async function saveRestaurantAdmin(
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
+      if (cleanLogin) payload.login = cleanLogin;
+      if (cleanOwnerUid) payload.ownerUid = cleanOwnerUid;
       if (cleanString(input.phone, 40)) {
         payload.phone = cleanString(input.phone, 40);
       }

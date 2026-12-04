@@ -1,15 +1,56 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+
+export { firebaseConfig };
 
 const app = initializeApp(firebaseConfig);
 
 // CRITICAL: Pass firestoreDatabaseId from firebase-applet-config.json
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export function normalizeLoginToEmail(loginOrEmail: string): string {
+  const trimmed = loginOrEmail.trim().toLowerCase();
+  if (!trimmed) return '';
+  if (trimmed.includes('@')) return trimmed;
+  const slug = trimmed.replace(/[^a-z0-9._-]+/g, '');
+  return slug ? `${slug}@food.uz` : '';
+}
+
+export function formatAuthErrorUz(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
+  const msg = err instanceof Error ? err.message : String(err || '');
+
+  if (code === 'auth/operation-not-allowed' || msg.includes('operation-not-allowed')) {
+    return 'Firebase Console’da Login/Parol (Email/Password) usuli yoqilmagan. Authentication → Sign-in method bo‘limidan Email/Password ni yoqing.';
+  }
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found' ||
+    msg.includes('invalid-credential')
+  ) {
+    return 'Login (email) yoki parol noto‘g‘ri.';
+  }
+  if (code === 'auth/email-already-in-use' || msg.includes('email-already-in-use')) {
+    return 'Bu login yoki email allaqachon ro‘yxatdan o‘tgan.';
+  }
+  if (code === 'auth/weak-password' || msg.includes('weak-password')) {
+    return 'Parol kamida 6 ta belgidan iborat bo‘lishi kerak.';
+  }
+  if (code === 'auth/invalid-email' || msg.includes('invalid-email')) {
+    return 'Login yoki email formati noto‘g‘ri (faqat lotin harflari, raqamlar yoki email kiriting).';
+  }
+  if (code === 'auth/too-many-requests' || msg.includes('too-many-requests')) {
+    return 'Juda ko‘p urinish. Biroz kutib qayta urinib ko‘ring.';
+  }
+  return msg || 'Kirishda xatolik yuz berdi.';
+}
 
 export enum OperationType {
   CREATE = 'create',

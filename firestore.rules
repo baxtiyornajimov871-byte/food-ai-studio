@@ -25,11 +25,13 @@ service cloud.firestore {
     }
 
     function isSignedIn() {
-      return request.auth != null && request.auth.token.email_verified == true;
+      return request.auth != null;
     }
 
     function isSuperAdmin() {
-      return isSignedIn() && request.auth.token.email == 'baxtiyornajimov871@gmail.com';
+      return isSignedIn() &&
+        request.auth.token.email == 'baxtiyornajimov871@gmail.com' &&
+        request.auth.token.email_verified == true;
     }
 
     function isRestaurantOwner(restaurantId) {
@@ -66,10 +68,11 @@ service cloud.firestore {
 
     function isValidRestaurantAdmin(data) {
       return data.keys().hasAll(['id', 'name', 'email', 'restaurantLimit', 'stationLimit', 'staffLimit', 'plan', 'paused', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'name', 'email', 'phone', 'restaurantLimit', 'stationLimit', 'staffLimit', 'plan', 'paused', 'ownerUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'email', 'login', 'phone', 'restaurantLimit', 'stationLimit', 'staffLimit', 'plan', 'paused', 'ownerUid', 'createdAt', 'updatedAt']) &&
         isValidId(data.id) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        (!('login' in data) || (data.login is string && data.login.size() <= 80)) &&
         (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
         data.restaurantLimit is number && data.restaurantLimit >= 1 && data.restaurantLimit <= 100 &&
         data.stationLimit is number && data.stationLimit >= 2 && data.stationLimit <= 100 &&
@@ -318,8 +321,8 @@ service cloud.firestore {
     }
 
     match /restaurantAdmins/{adminId} {
-      allow get: if isValidId(adminId) && (isSuperAdmin() || (isSignedIn() && existing().email == request.auth.token.email));
-      allow list: if isSuperAdmin() || (isSignedIn() && existing().email == request.auth.token.email);
+      allow get: if isValidId(adminId) && (isSuperAdmin() || (isSignedIn() && (existing().ownerUid == request.auth.uid || existing().email == request.auth.token.email)));
+      allow list: if isSuperAdmin() || (isSignedIn() && (existing().ownerUid == request.auth.uid || existing().email == request.auth.token.email));
       allow create: if isValidId(adminId) && isSuperAdmin() &&
         isValidRestaurantAdmin(incoming()) &&
         incoming().id == adminId &&

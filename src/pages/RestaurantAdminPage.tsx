@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../context/AuthContext';
+import { PasswordLoginCard } from '../components/PasswordLoginCard';
 import {
   deleteCategory,
   deleteProduct,
@@ -85,7 +86,7 @@ export function RestaurantAdminPage({
   restaurantId: string;
   initialTab?: string;
 }) {
-  const { user, loading: authLoading, isSuperAdmin, signInWithGoogle } = useAuth();
+  const { user, loading: authLoading, isSuperAdmin } = useAuth();
   const [tab, setTab] = useState<AdminTab>(
     TABS.some((t) => t.key === initialTab) ? (initialTab as AdminTab) : 'overview',
   );
@@ -330,21 +331,23 @@ export function RestaurantAdminPage({
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full space-y-4">
-          <h1 className="text-xl font-bold text-slate-900">Restoran boshqaruviga kirish</h1>
-          <p className="text-sm text-slate-600">
-            Boshqaruv panelini ochish uchun Google hisobingiz bilan kiring.
-          </p>
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            className="w-full h-11 rounded-xl bg-[#254432] text-white text-sm font-bold"
-          >
-            Google orqali kirish
-          </button>
-        </div>
-      </div>
+      <PasswordLoginCard
+        badge="FOOD · BOSHQARUV"
+        title="Restoran boshqaruviga kirish"
+        subtitle="Boshqaruv panelini ochish uchun login va parolingizni kiriting."
+        theme="light"
+        allowRegister={false}
+        footer={
+          <>
+            <a href="#/" className="hover:text-[#254432]">
+              ← Bosh sahifa
+            </a>
+            <a href="#/admin" className="hover:text-[#254432]">
+              Restoranlar ro‘yxati →
+            </a>
+          </>
+        }
+      />
     );
   }
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Sparkles, Store, LogOut, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { PasswordLoginCard } from '../components/PasswordLoginCard';
 import {
   createRestaurantWithCoreStations,
   seedDemoRestaurantForUser,
@@ -14,9 +15,7 @@ export function OwnerHomePage() {
     adminRecord,
     loading,
     isSuperAdmin,
-    signInWithGoogle,
     signOut,
-    authError,
   } = useAuth();
 
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
@@ -101,39 +100,23 @@ export function OwnerHomePage() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#F5F1E9] flex items-center justify-center p-6">
-        <div className="bg-[#FFFEFA] border border-[#E7E0D5] rounded-2xl p-8 max-w-md w-full space-y-5">
-          <div>
-            <p className="text-xs font-bold text-[#254432]">FOOD PLATFORMASI</p>
-            <h1 className="text-2xl font-extrabold text-[#26352B] mt-1">
-              Restoran admin kirishi
-            </h1>
-            <p className="text-sm text-[#5B685E] mt-2 leading-relaxed">
-              Restoraningiz menyusi, QR-kodlari, kassa va oshxona jarayonlarini boshqarish uchun Google hisobingiz bilan kiring.
-            </p>
-          </div>
-          {authError && (
-            <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
-              {authError}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            className="w-full h-11 rounded-xl bg-[#254432] text-white text-sm font-bold hover:bg-[#1B3325] transition-colors"
-          >
-            Google orqali kirish
-          </button>
-          <div className="pt-3 border-t border-[#E7E0D5] flex items-center justify-between text-xs text-[#5B685E]">
+      <PasswordLoginCard
+        badge="FOOD PLATFORMASI"
+        title="Restoran admin kirishi"
+        subtitle="Restoraningiz menyusi, QR-kodlari, kassa va oshxona jarayonlarini boshqarish uchun login va parolingizni kiriting."
+        theme="cream"
+        allowRegister
+        footer={
+          <>
             <a href="#/" className="hover:text-[#254432]">
               ← Bosh sahifa
             </a>
             <a href="#/super-admin" className="hover:text-[#254432]">
               Super Admin kirishi →
             </a>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
     );
   }
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LogOut, ShieldCheck, KeyRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { PasswordLoginCard } from '../components/PasswordLoginCard';
 import {
   getRestaurantByStaffCode,
   subscribeRestaurantOperations,
@@ -23,7 +24,7 @@ import {
 } from '../types/food';
 
 export function StaffWorkspacePage({ staffCode }: { staffCode: string }) {
-  const { user, loading: authLoading, isSuperAdmin, signInWithGoogle, signOut } = useAuth();
+  const { user, loading: authLoading, isSuperAdmin, signOut } = useAuth();
 
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loadingRest, setLoadingRest] = useState(true);
@@ -189,27 +190,23 @@ export function StaffWorkspacePage({ staffCode }: { staffCode: string }) {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full space-y-5">
-          <div>
-            <p className="text-xs font-semibold text-[#254432]">FOOD · {restaurant.name}</p>
-            <h1 className="text-2xl font-bold text-slate-900 mt-1">Xodimlar terminali</h1>
-            <p className="text-sm text-slate-600 mt-2">
-              Restoran qurilmasini ulash uchun avval restoran egasi yoki vakolatli Google hisobi bilan kiring.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            className="w-full h-11 rounded-xl bg-[#254432] text-white text-sm font-bold hover:bg-[#1B3325] transition-colors"
-          >
-            Google orqali kirish
-          </button>
-          <a href="#/" className="block text-center text-xs text-slate-500 hover:text-slate-800">
-            Bosh sahifaga qaytish
-          </a>
-        </div>
-      </div>
+      <PasswordLoginCard
+        badge={`FOOD · ${restaurant.name}`}
+        title="Xodimlar terminali"
+        subtitle="Restoran qurilmasini ulash uchun restoran administratori login va paroli bilan kiring."
+        theme="light"
+        allowRegister={false}
+        footer={
+          <>
+            <a href="#/" className="hover:text-[#254432]">
+              ← Bosh sahifa
+            </a>
+            <a href="#/admin" className="hover:text-[#254432]">
+              Restoran admini →
+            </a>
+          </>
+        }
+      />
     );
   }
 

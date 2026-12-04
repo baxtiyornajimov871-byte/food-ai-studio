@@ -45,6 +45,7 @@ export interface UserProfile {
 export interface RestaurantAdmin {
   id: string;
   name: string;
+  login?: string;
   email: string;
   phone?: string;
   restaurantLimit: number;
