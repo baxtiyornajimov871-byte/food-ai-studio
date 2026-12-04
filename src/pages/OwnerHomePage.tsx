@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Sparkles, Store, LogOut, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { BackButton } from '../components/BackButton';
 import { PasswordLoginCard } from '../components/PasswordLoginCard';
 import {
   createRestaurantWithCoreStations,
@@ -158,10 +159,13 @@ export function OwnerHomePage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-6">
-        <a href="#/" className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap">
-          FOOD · Restoran boshqaruvi
-        </a>
+      <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <BackButton theme="light" fallbackHref="#/" />
+          <a href="#/" className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap truncate">
+            FOOD · Restoran boshqaruvi
+          </a>
+        </div>
         <div className="flex items-center gap-4">
           <span className="hidden sm:inline text-xs text-slate-500">{user.login || user.email}</span>
           {isSuperAdmin && (

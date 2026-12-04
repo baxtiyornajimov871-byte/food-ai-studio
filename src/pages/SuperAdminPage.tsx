@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, LogOut, Plus, Shield, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { BackButton } from '../components/BackButton';
 import { PasswordLoginCard } from '../components/PasswordLoginCard';
 import {
   deleteAdminRecord,
@@ -100,17 +101,18 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
           <p className="text-sm text-slate-600">
             Siz hozir {user.login || user.email} hisobi bilan kirgansiz. Agar restoran administratori bo‘lsangiz, restoran paneliga o‘ting.
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <BackButton theme="light" fallbackHref="#/" />
             <a
               href="#/owner"
-              className="flex-1 h-10 rounded-xl bg-[#254432] text-white text-xs font-bold flex items-center justify-center"
+              className="flex-1 h-9 px-3 rounded-lg bg-[#254432] text-white text-xs font-bold flex items-center justify-center whitespace-nowrap"
             >
               Restoran paneliga o‘tish
             </a>
             <button
               type="button"
               onClick={signOut}
-              className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-semibold"
+              className="h-9 px-3.5 rounded-lg border border-slate-200 text-xs font-semibold"
             >
               Chiqish
             </button>
@@ -152,10 +154,13 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-6">
-        <a href="#/" className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap">
-          FOOD · Super Admin
-        </a>
+      <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <BackButton theme="light" fallbackHref="#/" />
+          <a href="#/" className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap truncate">
+            FOOD · Super Admin
+          </a>
+        </div>
         <div className="flex items-center gap-4">
           <a
             href="#/owner"

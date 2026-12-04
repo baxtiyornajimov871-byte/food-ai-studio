@@ -725,6 +725,25 @@ export async function stockInIngredient(
   emitLocalSync(restaurant.id);
 }
 
+export async function stockOutIngredient(
+  restaurant: Restaurant,
+  ingredientId: string,
+  input: {
+    qty: number;
+    note?: string;
+    actorName?: string;
+  },
+): Promise<void> {
+  await apiFetch(
+    `/api/restaurants/${encodeURIComponent(restaurant.id)}/ingredients/${encodeURIComponent(ingredientId)}/stock-out`,
+    {
+      method: 'POST',
+      body: input,
+    },
+  );
+  emitLocalSync(restaurant.id);
+}
+
 export async function deleteIngredient(restaurantId: string, ingredientId: string): Promise<void> {
   await apiFetch(
     `/api/restaurants/${encodeURIComponent(restaurantId)}/ingredients/${encodeURIComponent(ingredientId)}`,

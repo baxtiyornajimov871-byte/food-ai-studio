@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { BackButton } from '../components/BackButton';
 import { FoodImage } from '../components/FoodImage';
 import {
   getRestaurantByStaffCode,
@@ -21,6 +22,7 @@ import {
   submitUnifiedOrder,
   type CartDraftItem,
 } from '../lib/foodService';
+import { canGoBackInApp } from '../lib/navigation';
 import { FOOD_IMAGES } from '../lib/images';
 import {
   formatUzs,
@@ -324,12 +326,15 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
           <AlertCircle className="w-10 h-10 text-[#9A3A32] mx-auto mb-3" />
           <h1 className="text-xl font-bold mb-2">Menyu ochilmadi</h1>
           <p className="text-sm text-[#5B685E] mb-6">{loadError || 'Restoran topilmadi.'}</p>
-          <a
-            href="#/"
-            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#254432] text-white text-sm font-semibold hover:bg-[#1C3526] transition-colors whitespace-nowrap"
-          >
-            Bosh sahifaga qaytish
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <BackButton theme="cream" fallbackHref="#/" />
+            <a
+              href="#/"
+              className="inline-flex items-center justify-center px-4 py-1.5 rounded-xl bg-[#254432] text-white text-xs font-semibold hover:bg-[#1C3526] transition-colors whitespace-nowrap"
+            >
+              Bosh sahifaga qaytish
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -586,17 +591,30 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
   return (
     <div className="min-h-screen bg-[#F5F1E9] text-[#26352B] pb-24 lg:pb-14">
       {/* Clean 3-zone top bar */}
-      <header className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 border-b border-[#E3DDD1] flex items-center justify-between gap-8">
-        <a href="#/" className="font-display text-lg font-extrabold tracking-tight text-[#254432] whitespace-nowrap shrink-0">
-          FOOD · {restaurant.name}
-        </a>
+      <header className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 border-b border-[#E3DDD1] flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          {(mode !== 'table' || canGoBackInApp()) && (
+            <BackButton theme="cream" fallbackHref="#/" />
+          )}
+          <a href="#/" className="font-display text-lg font-extrabold tracking-tight text-[#254432] whitespace-nowrap truncate">
+            FOOD · {restaurant.name}
+          </a>
+        </div>
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#526055]">
-          <a href="#popular" className="hover:text-[#254432] transition-colors whitespace-nowrap shrink-0">
+          <button
+            type="button"
+            onClick={() => document.getElementById('popular')?.scrollIntoView({ behavior: 'smooth' })}
+            className="hover:text-[#254432] transition-colors whitespace-nowrap shrink-0"
+          >
             Mashhurlar
-          </a>
-          <a href="#menu" className="hover:text-[#254432] transition-colors whitespace-nowrap shrink-0">
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' })}
+            className="hover:text-[#254432] transition-colors whitespace-nowrap shrink-0"
+          >
             Menyu
-          </a>
+          </button>
           <a
             href={`#/display/${encodeURIComponent(restaurant.staffCode)}`}
             className="hover:text-[#254432] transition-colors whitespace-nowrap shrink-0"
@@ -615,6 +633,22 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
           </a>
         </nav>
         <div className="flex items-center gap-3 shrink-0">
+          <a
+            href={`#/display/${encodeURIComponent(restaurant.staffCode)}`}
+            className="md:hidden text-xs font-semibold text-[#526055] hover:text-[#254432] whitespace-nowrap"
+          >
+            Ekran
+          </a>
+          <a
+            href={`#/complaint/${encodeURIComponent(restaurant.staffCode)}${
+              mode === 'table' && lockedTableNumber
+                ? `/${encodeURIComponent(lockedTableNumber)}`
+                : ''
+            }`}
+            className="md:hidden text-xs font-semibold text-[#9A3A32] hover:underline whitespace-nowrap"
+          >
+            Shikoyat
+          </a>
           <span className="text-xs font-semibold text-[#315B3B] whitespace-nowrap">
             {restaurant.isOpen ? 'Ochiq' : 'Yopiq'}
             {mode === 'table' && lockedTableNumber ? ` · ${lockedTableNumber}-stol` : ''}

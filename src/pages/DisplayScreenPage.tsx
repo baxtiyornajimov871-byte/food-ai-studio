@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Monitor, CheckCircle2, Clock } from 'lucide-react';
+import { BackButton } from '../components/BackButton';
 import {
   getRestaurantByStaffCode,
   subscribePublicDisplayTickets,
@@ -57,14 +58,17 @@ export function DisplayScreenPage({ staffCode }: { staffCode: string }) {
   if (error || !restaurant) {
     return (
       <div className="min-h-screen bg-[#0F172A] text-slate-100 flex items-center justify-center p-6">
-        <div className="bg-[#1E293B] border border-slate-700 rounded-2xl p-8 text-center max-w-md">
-          <p className="text-base font-semibold mb-4">{error || 'Restoran topilmadi.'}</p>
-          <a
-            href="#/"
-            className="inline-flex px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold"
-          >
-            Bosh sahifa
-          </a>
+        <div className="bg-[#1E293B] border border-slate-700 rounded-2xl p-8 text-center max-w-md space-y-4">
+          <p className="text-base font-semibold">{error || 'Restoran topilmadi.'}</p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <BackButton theme="dark" fallbackHref="#/" />
+            <a
+              href="#/"
+              className="inline-flex px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
+            >
+              Bosh sahifa
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -72,16 +76,28 @@ export function DisplayScreenPage({ staffCode }: { staffCode: string }) {
 
   return (
     <div className="min-h-screen bg-[#0F172A] text-slate-100 p-5 md:p-8">
-      <header className="max-w-7xl mx-auto pb-5 mb-6 border-b border-slate-800 flex items-center justify-between gap-6">
-        <div className="flex items-center gap-3">
-          <Monitor className="w-6 h-6 text-emerald-400 shrink-0" />
-          <h1 className="text-xl md:text-2xl font-bold tracking-tight">
+      <header className="max-w-7xl mx-auto pb-5 mb-6 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <BackButton
+            theme="dark"
+            fallbackHref={`#/order/${encodeURIComponent(restaurant.staffCode)}`}
+          />
+          <Monitor className="w-5 h-5 text-emerald-400 shrink-0" />
+          <h1 className="text-lg md:text-2xl font-bold tracking-tight truncate">
             FOOD · {restaurant.name}
           </h1>
         </div>
-        <span className="text-xs font-medium text-emerald-400 whitespace-nowrap">
-          Mijozlar ekrani · Real vaqt
-        </span>
+        <div className="flex items-center gap-4 shrink-0">
+          <a
+            href={`#/order/${encodeURIComponent(restaurant.staffCode)}`}
+            className="text-xs font-semibold text-slate-300 hover:text-white whitespace-nowrap"
+          >
+            Onlayn menyu
+          </a>
+          <span className="text-xs font-medium text-emerald-400 whitespace-nowrap">
+            Mijozlar ekrani · Real vaqt
+          </span>
+        </div>
       </header>
 
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">

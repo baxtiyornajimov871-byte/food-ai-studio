@@ -1916,6 +1916,55 @@ async function startServer() {
     },
   );
 
+  app.post(
+    '/api/restaurants/:restaurantId/ingredients/:ingredientId/stock-out',
+    requireRestaurantAccess,
+    (req: AuthenticatedRequest, res) => {
+      const rid = String(req.params.restaurantId);
+      const iid = String(req.params.ingredientId);
+      const rest = store.restaurants.find((r) => r.id === rid)!;
+      const ing = store.ingredients.find((i) => i.restaurantId === rid && i.id === iid);
+      if (!ing) {
+        res.status(404).json({ error: 'Masalliq topilmadi.' });
+        return;
+      }
+
+      const qty = Math.round(Number(req.body?.qty || 0) * 100) / 100;
+      if (!qty || qty <= 0) {
+        res.status(400).json({ error: 'Chiqim miqdori 0 dan katta bo‘lishi kerak.' });
+        return;
+      }
+
+      const now = Date.now();
+      const note = cleanStr(req.body?.note, 200);
+      const actorName =
+        cleanStr(req.body?.actorName, 120) || req.sessionUser?.displayName || 'Admin';
+
+      const prevQty = Math.max(0, Number(ing.stockQty || 0));
+      const deductedQty = Math.round(Math.min(prevQty, qty) * 100) / 100;
+      ing.stockQty = Math.round((prevQty - deductedQty) * 100) / 100;
+      ing.updatedAt = now;
+
+      store.stockMovements.unshift({
+        id: makeId('mov'),
+        restaurantId: rid,
+        ownerUid: rest.ownerUid,
+        ingredientId: ing.id,
+        ingredientName: ing.name,
+        unit: ing.unit,
+        type: 'out',
+        qty: deductedQty,
+        note: note || 'Ombordan hisobdan chiqarildi',
+        actorName,
+        createdAt: now,
+      });
+
+      saveStore();
+      broadcastChange(rid);
+      res.json({ ok: true, stockQty: ing.stockQty });
+    },
+  );
+
   app.delete(
     '/api/restaurants/:restaurantId/ingredients/:ingredientId',
     requireRestaurantAccess,
@@ -2100,8 +2149,11 @@ async function startServer() {
           (x) => x.restaurantId === rid && x.id === String(rec.ingredientId),
         );
         if (ing) {
-          ing.stockQty = Math.round((Number(ing.stockQty || 0) - usedQty) * 100) / 100;
+          const prevQty = Math.max(0, Number(ing.stockQty || 0));
+          const deductedQty = Math.round(Math.min(prevQty, usedQty) * 100) / 100;
+          ing.stockQty = Math.round((prevQty - deductedQty) * 100) / 100;
           ing.updatedAt = now;
+          const shortage = Math.round((usedQty - deductedQty) * 100) / 100;
           store.stockMovements.unshift({
             id: makeId('mov'),
             restaurantId: rid,
@@ -2110,10 +2162,13 @@ async function startServer() {
             ingredientName: ing.name,
             unit: ing.unit,
             type: 'out',
-            qty: usedQty,
+            qty: deductedQty,
             orderId,
             orderNumber,
-            note: `${item.qty}× ${item.name}`,
+            note:
+              shortage > 0
+                ? `${item.qty}× ${item.name} (${shortage} ${ing.unit} yetishmadi)`
+                : `${item.qty}× ${item.name}`,
             actorName: staffName || customerNameClean || 'Buyurtma',
             createdAt: now,
           });
@@ -2348,8 +2403,9 @@ async function startServer() {
       }
 
       const now = Date.now();
+      const prevStatus = String(order.status);
       const prevPayStatus = String(order.paymentStatus);
-      const nextStatus = req.body?.status ? String(req.body.status) : String(order.status);
+      const nextStatus = req.body?.status ? String(req.body.status) : prevStatus;
       const nextPayMethod = req.body?.paymentMethod
         ? String(req.body.paymentMethod)
         : String(order.paymentMethod);
@@ -2406,6 +2462,37 @@ async function startServer() {
       order.paidAmount = nextPaidAmount;
       order.items = items;
       order.updatedAt = now;
+
+      if (prevStatus !== 'cancelled' && nextStatus === 'cancelled') {
+        const orderMovements = store.stockMovements.filter(
+          (m) => m.restaurantId === rid && m.orderId === oid && m.type === 'out' && Number(m.qty || 0) > 0,
+        );
+        orderMovements.forEach((mov) => {
+          const ing = store.ingredients.find(
+            (x) => x.restaurantId === rid && x.id === String(mov.ingredientId),
+          );
+          const restoreQty = Number(mov.qty || 0);
+          if (ing && restoreQty > 0) {
+            ing.stockQty = Math.round((Number(ing.stockQty || 0) + restoreQty) * 100) / 100;
+            ing.updatedAt = now;
+            store.stockMovements.unshift({
+              id: makeId('mov'),
+              restaurantId: rid,
+              ownerUid: rest.ownerUid,
+              ingredientId: ing.id,
+              ingredientName: ing.name,
+              unit: ing.unit,
+              type: 'in',
+              qty: restoreQty,
+              orderId: oid,
+              orderNumber: String(order.orderNumber),
+              note: `Bekor qilingan buyurtma (${String(order.orderNumber)}) qaytarildi`,
+              actorName: recordedBy,
+              createdAt: now,
+            });
+          }
+        });
+      }
 
       const ticket = store.orderTickets.find((t) => t.restaurantId === rid && t.id === oid);
       if (ticket) {

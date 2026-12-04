@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, MessageSquareWarning, Star } from 'lucide-react';
+import { BackButton } from '../components/BackButton';
 import { getRestaurantByStaffCode, submitPublicComplaint } from '../lib/foodService';
 import {
   COMPLAINT_CATEGORY_LABELS,
@@ -101,12 +102,15 @@ export function ComplaintPage({ staffCode, initialTableNumber }: ComplaintPagePr
           <AlertCircle className="w-10 h-10 text-[#9A3A32] mx-auto mb-3" />
           <h1 className="text-xl font-bold mb-2">Sahifa topilmadi</h1>
           <p className="text-sm text-[#5B685E] mb-6">{loadError || 'Restoran topilmadi.'}</p>
-          <a
-            href="#/"
-            className="inline-flex px-5 py-2.5 rounded-xl bg-[#254432] text-white text-sm font-semibold whitespace-nowrap"
-          >
-            Bosh sahifaga qaytish
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <BackButton theme="cream" fallbackHref="#/" />
+            <a
+              href="#/"
+              className="inline-flex px-4 py-1.5 rounded-xl bg-[#254432] text-white text-xs font-semibold whitespace-nowrap"
+            >
+              Bosh sahifaga qaytish
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -118,13 +122,16 @@ export function ComplaintPage({ staffCode, initialTableNumber }: ComplaintPagePr
 
   return (
     <div className="min-h-screen bg-[#F5F1E9] text-[#26352B]">
-      <header className="max-w-3xl mx-auto px-4 sm:px-6 py-4 border-b border-[#E3DDD1] flex items-center justify-between gap-6">
-        <a
-          href={menuHref}
-          className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap shrink-0"
-        >
-          FOOD · {restaurant.name}
-        </a>
+      <header className="max-w-3xl mx-auto px-4 sm:px-6 py-4 border-b border-[#E3DDD1] flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <BackButton theme="cream" fallbackHref={menuHref} />
+          <a
+            href={menuHref}
+            className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap truncate"
+          >
+            FOOD · {restaurant.name}
+          </a>
+        </div>
         <nav className="flex items-center gap-5 text-sm font-medium text-[#526055]">
           <a href={menuHref} className="hover:text-[#254432] whitespace-nowrap">
             Menyu

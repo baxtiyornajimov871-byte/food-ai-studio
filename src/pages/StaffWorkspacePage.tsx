@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LogOut, ShieldCheck, KeyRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { BackButton } from '../components/BackButton';
 import { PasswordLoginCard } from '../components/PasswordLoginCard';
 import {
   getRestaurantByStaffCode,
@@ -177,12 +178,15 @@ export function StaffWorkspacePage({ staffCode }: { staffCode: string }) {
         <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md text-center">
           <h1 className="text-lg font-bold text-slate-900 mb-2">Xodimlar oynasi ochilmadi</h1>
           <p className="text-sm text-slate-500 mb-5">{restError || 'Restoran topilmadi.'}</p>
-          <a
-            href="#/"
-            className="inline-flex px-4 py-2 rounded-xl bg-[#254432] text-white text-sm font-semibold"
-          >
-            Bosh sahifa
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <BackButton theme="light" fallbackHref="#/" />
+            <a
+              href="#/"
+              className="inline-flex px-4 py-1.5 rounded-lg bg-[#254432] text-white text-xs font-semibold"
+            >
+              Bosh sahifa
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -217,17 +221,18 @@ export function StaffWorkspacePage({ staffCode }: { staffCode: string }) {
           <p className="text-sm text-slate-600">
             Siz kirgan hisob ({user.login || user.email}) “{restaurant.name}” restoraniga biriktirilmagan. Restoran egasidan huquq berishini so‘rang yoki boshqa hisob bilan kiring.
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <BackButton theme="light" fallbackHref="#/" />
             <button
               type="button"
               onClick={signOut}
-              className="flex-1 h-10 rounded-xl border border-slate-200 text-sm font-semibold"
+              className="flex-1 h-9 rounded-lg border border-slate-200 text-xs font-semibold"
             >
               Chiqish
             </button>
             <a
               href="#/"
-              className="flex-1 h-10 rounded-xl bg-[#254432] text-white text-sm font-semibold flex items-center justify-center"
+              className="flex-1 h-9 rounded-lg bg-[#254432] text-white text-xs font-semibold flex items-center justify-center"
             >
               Bosh sahifa
             </a>
@@ -237,10 +242,48 @@ export function StaffWorkspacePage({ staffCode }: { staffCode: string }) {
     );
   }
 
+  const canOpenAdmin = Boolean(isSuperAdmin || restaurant.ownerUid === user.uid);
+
   if (!activeStaff) {
     return (
-      <div className="min-h-screen bg-slate-50 p-6 flex items-center justify-center">
-        <div className="max-w-3xl w-full grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+        <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <BackButton
+              theme="light"
+              fallbackHref={canOpenAdmin ? `#/restaurant/${restaurant.id}` : '#/'}
+            />
+            <span className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap truncate">
+              FOOD · {restaurant.name}
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <a
+              href={`#/display/${encodeURIComponent(restaurant.staffCode)}`}
+              className="text-xs font-semibold text-slate-600 hover:text-[#254432] whitespace-nowrap"
+            >
+              Mijozlar ekrani
+            </a>
+            {canOpenAdmin && (
+              <a
+                href={`#/restaurant/${restaurant.id}`}
+                className="text-xs font-semibold text-[#254432] hover:underline whitespace-nowrap"
+              >
+                Boshqaruv paneli
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={signOut}
+              className="h-9 px-3 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Chiqish
+            </button>
+          </div>
+        </header>
+
+        <div className="flex-1 p-6 flex items-center justify-center">
+          <div className="max-w-3xl w-full grid grid-cols-1 md:grid-cols-2 gap-6">
           <form
             onSubmit={handlePinLogin}
             className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4"
@@ -338,6 +381,7 @@ export function StaffWorkspacePage({ staffCode }: { staffCode: string }) {
             )}
           </div>
         </div>
+        </div>
       </div>
     );
   }
@@ -355,14 +399,25 @@ export function StaffWorkspacePage({ staffCode }: { staffCode: string }) {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-6">
-          <a
-            href={`#/restaurant/${restaurant.id}`}
-            className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap"
-          >
-            FOOD · {restaurant.name}
-          </a>
-          <span className="text-sm font-medium text-slate-600 whitespace-nowrap">
+        <div className="flex items-center gap-3 min-w-0">
+          <BackButton
+            theme="light"
+            label="Orqaga"
+            onClick={() => setActiveStaff(null)}
+          />
+          {canOpenAdmin ? (
+            <a
+              href={`#/restaurant/${restaurant.id}`}
+              className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap truncate"
+            >
+              FOOD · {restaurant.name}
+            </a>
+          ) : (
+            <span className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap truncate">
+              FOOD · {restaurant.name}
+            </span>
+          )}
+          <span className="hidden sm:inline text-sm font-medium text-slate-600 whitespace-nowrap">
             {isWaiterMode ? 'Ofitsiant oynasi' : currentStation?.name || 'Ish oynasi'} ·{' '}
             {activeStaff.name} ({STAFF_ROLE_LABELS[activeStaff.role]})
           </span>

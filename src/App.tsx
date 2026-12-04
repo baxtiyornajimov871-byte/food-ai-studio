@@ -4,6 +4,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { FoodImage } from './components/FoodImage';
 import { AuthProvider } from './context/AuthContext';
 import { subscribePublicRestaurants } from './lib/foodService';
+import { initNavigationHistory } from './lib/navigation';
 import { FOOD_IMAGES } from './lib/images';
 import { ComplaintPage } from './pages/ComplaintPage';
 import { DisplayScreenPage } from './pages/DisplayScreenPage';
@@ -18,6 +19,8 @@ function getHashPath(): string {
   const raw = window.location.hash.slice(1) || '/';
   return raw.split('?')[0] || '/';
 }
+
+initNavigationHistory();
 
 function PlatformLanding() {
   const [publicRestaurants, setPublicRestaurants] = useState<Restaurant[]>([]);

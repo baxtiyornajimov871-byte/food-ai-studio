@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
+  AlertTriangle,
   ArrowUp,
   ArrowDown,
   Copy,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../context/AuthContext';
+import { BackButton } from '../components/BackButton';
 import { PasswordLoginCard } from '../components/PasswordLoginCard';
 import {
   deleteCategory,
@@ -327,6 +328,14 @@ export function RestaurantAdminPage({
     [complaints],
   );
 
+  const lowStockIngredients = useMemo(
+    () =>
+      ingredients
+        .filter((i) => i.stockQty <= i.minStockQty)
+        .sort((a, b) => a.stockQty - b.stockQty),
+    [ingredients],
+  );
+
   const exportCsvReport = () => {
     const headers = ['Buyurtma', 'Sana', 'Manba', 'Stol', 'Mijoz', 'Holat', 'To‘lov', 'Summa'];
     const rows = filteredReportOrders.map((o) => [
@@ -386,12 +395,15 @@ export function RestaurantAdminPage({
           <p className="text-sm text-slate-500">
             Restoran topilmadi yoki sizga ushbu restoran uchun ruxsat berilmagan.
           </p>
-          <a
-            href="#/owner"
-            className="inline-flex px-4 py-2 rounded-xl bg-[#254432] text-white text-sm font-semibold"
-          >
-            Restoranlar ro‘yxatiga qaytish
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <BackButton theme="light" fallbackHref="#/owner" />
+            <a
+              href="#/owner"
+              className="inline-flex px-4 py-1.5 rounded-lg bg-[#254432] text-white text-xs font-semibold"
+            >
+              Restoranlar ro‘yxatiga qaytish
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -405,12 +417,15 @@ export function RestaurantAdminPage({
           <p className="text-sm text-slate-600">
             Ushbu restoran faqat egasi ({restaurant.ownerUid}) yoki Super Admin tomonidan boshqariladi.
           </p>
-          <a
-            href="#/owner"
-            className="inline-flex px-4 py-2 rounded-xl bg-[#254432] text-white text-sm font-semibold"
-          >
-            Mening restoranlarim
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <BackButton theme="light" fallbackHref="#/owner" />
+            <a
+              href="#/owner"
+              className="inline-flex px-4 py-1.5 rounded-lg bg-[#254432] text-white text-xs font-semibold"
+            >
+              Mening restoranlarim
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -430,16 +445,13 @@ export function RestaurantAdminPage({
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
-          <a
-            href={isSuperAdmin ? '#/super/restaurants' : '#/owner'}
-            className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
-            aria-label="Orqaga"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </a>
-          <span className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap">
+      <header className="no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <BackButton
+            theme="light"
+            fallbackHref={isSuperAdmin ? '#/super/restaurants' : '#/owner'}
+          />
+          <span className="font-display text-lg font-extrabold text-[#254432] whitespace-nowrap truncate">
             FOOD · {restaurant.name}
           </span>
         </div>
@@ -478,6 +490,15 @@ export function RestaurantAdminPage({
               }`}
             >
               <span>{item.label}</span>
+              {item.key === 'inventory' && lowStockIngredients.length > 0 && (
+                <span
+                  className={`font-mono-num text-xs ${
+                    tab === item.key ? 'text-amber-200' : 'text-amber-700'
+                  }`}
+                >
+                  {lowStockIngredients.length}
+                </span>
+              )}
               {item.key === 'complaints' && newComplaintsCount > 0 && (
                 <span
                   className={`font-mono-num text-xs ${
@@ -521,6 +542,38 @@ export function RestaurantAdminPage({
                   </p>
                 </div>
               </div>
+
+              {lowStockIngredients.length > 0 && (
+                <div className="bg-amber-50/70 border border-amber-300 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900">
+                        Omborda {lowStockIngredients.length} ta masalliq kam qoldi yoki tugagan
+                      </p>
+                      <p className="text-xs text-slate-700 font-mono-num mt-0.5">
+                        {lowStockIngredients
+                          .slice(0, 5)
+                          .map((i) => `${i.name}: ${i.stockQty} ${i.unit}`)
+                          .join(' · ')}
+                        {lowStockIngredients.length > 5
+                          ? ` va yana ${lowStockIngredients.length - 5} ta`
+                          : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('inventory');
+                      window.location.hash = `#/restaurant/${restaurant.id}/inventory`;
+                    }}
+                    className="px-3.5 py-2 rounded-lg bg-[#254432] text-white text-xs font-semibold hover:bg-[#1B3325] whitespace-nowrap shrink-0"
+                  >
+                    Omborni ochish →
+                  </button>
+                </div>
+              )}
 
               <SlaAnalyticsSection
                 title="Buyurtmalar ijro tezligi va samaradorlik statistikasi"
@@ -970,6 +1023,13 @@ export function RestaurantAdminPage({
                                 {cat?.name || 'Turkum'} · {formatUzs(p.price)}
                                 {p.discountPrice ? ` → ${formatUzs(p.discountPrice)}` : ''} ·{' '}
                                 {p.prepMinutes} daq
+                              </p>
+                              <p className="text-[11px] text-slate-400 font-mono-num truncate mt-0.5">
+                                {p.recipe && p.recipe.length > 0
+                                  ? `Tarkib: ${p.recipe
+                                      .map((r) => `${r.ingredientName} (${r.qty} ${r.unit})`)
+                                      .join(', ')}`
+                                  : 'Ombor retsepti biriktirilmagan'}
                               </p>
                             </div>
                           </div>

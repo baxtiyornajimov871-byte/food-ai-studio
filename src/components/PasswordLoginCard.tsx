@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { BackButton } from './BackButton';
 
 interface PasswordLoginCardProps {
   badge?: string;
@@ -11,6 +12,7 @@ interface PasswordLoginCardProps {
   defaultLogin?: string;
   loginLabel?: string;
   loginPlaceholder?: string;
+  backHref?: string;
   footer?: React.ReactNode;
 }
 
@@ -23,6 +25,7 @@ export function PasswordLoginCard({
   defaultLogin = '',
   loginLabel = 'Login',
   loginPlaceholder = 'Masalan: oshmarkaz',
+  backHref = '#/',
   footer,
 }: PasswordLoginCardProps) {
   const { signInWithPassword, authError, clearAuthError } = useAuth();
@@ -89,16 +92,21 @@ export function PasswordLoginCard({
     <div className={`min-h-screen ${outerBg} flex items-center justify-center p-6`}>
       <div className={`${cardBg} border rounded-2xl p-8 max-w-md w-full space-y-5`}>
         <div>
-          {badge && (
-            <div
-              className={`flex items-center gap-2 text-xs font-bold mb-1.5 ${
-                isDark ? 'text-emerald-400' : 'text-[#254432]'
-              }`}
-            >
-              {badgeIcon}
-              <span>{badge}</span>
-            </div>
-          )}
+          <div className="flex items-center justify-between gap-3 mb-3">
+            {badge ? (
+              <div
+                className={`flex items-center gap-2 text-xs font-bold ${
+                  isDark ? 'text-emerald-400' : 'text-[#254432]'
+                }`}
+              >
+                {badgeIcon}
+                <span>{badge}</span>
+              </div>
+            ) : (
+              <span />
+            )}
+            <BackButton theme={theme} fallbackHref={backHref} />
+          </div>
           <h1 className="text-2xl font-extrabold">{title}</h1>
           <p
             className={`text-sm mt-2 leading-relaxed ${
