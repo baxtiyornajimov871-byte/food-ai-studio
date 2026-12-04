@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Lock } from 'lucide-react';
+import { ExternalLink, Eye, EyeOff, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { firebaseConfig } from '../lib/firebase';
 
 interface PasswordLoginCardProps {
   badge?: string;
@@ -84,6 +85,9 @@ export function PasswordLoginCard({
   };
 
   const displayError = localError || authError;
+  const needsProviderSetup = Boolean(displayError && displayError.includes('Email/Password'));
+  const providersUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/providers`;
+  const usersUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/users`;
 
   return (
     <div className={`min-h-screen ${outerBg} flex items-center justify-center p-6`}>
@@ -150,15 +154,35 @@ export function PasswordLoginCard({
           </div>
 
           {displayError && (
-            <p
-              className={`text-xs rounded-xl p-3 border ${
+            <div
+              className={`text-xs rounded-xl p-3 border space-y-2 ${
                 isDark
                   ? 'text-red-200 bg-red-950/60 border-red-800/80'
                   : 'text-red-700 bg-red-50 border-red-200'
               }`}
             >
-              {displayError}
-            </p>
+              <p>{displayError}</p>
+              {needsProviderSetup && (
+                <div className="flex flex-col gap-1.5 pt-1">
+                  <a
+                    href={providersUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-bold underline"
+                  >
+                    1. Sign-in method → Email/Password ni yoqish <ExternalLink className="w-3 h-3" />
+                  </a>
+                  <a
+                    href={usersUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-bold underline"
+                  >
+                    2. Users → Foydalanuvchi va parol qo‘shish <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              )}
+            </div>
           )}
 
           <button type="submit" disabled={submitting} className={buttonClass}>
