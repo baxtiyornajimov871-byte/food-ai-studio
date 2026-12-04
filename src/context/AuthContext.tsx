@@ -1,11 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
-  createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendEmailVerification,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
-  updateProfile,
   type User,
 } from 'firebase/auth';
 import {
@@ -34,17 +32,12 @@ interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
   adminRecord: RestaurantAdmin | null;
+  adminChecked: boolean;
   loading: boolean;
   isEmailVerified: boolean;
   isSuperAdmin: boolean;
   isSuperAdminPendingVerification: boolean;
   signInWithPassword: (loginOrEmail: string, password: string) => Promise<void>;
-  registerWithPassword: (
-    name: string,
-    loginOrEmail: string,
-    password: string,
-    sendVerification?: boolean,
-  ) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   refreshAuthUser: () => Promise<boolean>;
   signOut: () => Promise<void>;
@@ -60,10 +53,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isEmailVerified, setIsEmailVerified] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [adminRecord, setAdminRecord] = useState<RestaurantAdmin | null>(null);
+  const [adminChecked, setAdminChecked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const syncUserAndClaims = async (firebaseUser: User) => {
+    setAdminChecked(false);
     const email = (firebaseUser.email || '').trim().toLowerCase();
     const isSuper = email === SUPER_ADMIN_EMAIL && firebaseUser.emailVerified;
     const role: UserRole = isSuper ? 'super_admin' : 'restaurant_admin';
@@ -109,12 +104,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       handleFirestoreError(err, OperationType.WRITE, `users/${firebaseUser.uid}`);
     }
 
-    // Check if there is an invited or assigned RestaurantAdmin record
+    // Load RestaurantAdmin record assigned by Super Admin
     try {
       let adminSnaps = await getDocs(
         query(collection(db, 'restaurantAdmins'), where('ownerUid', '==', firebaseUser.uid)),
       );
-      if (adminSnaps.empty && email) {
+      if (adminSnaps.empty && email && firebaseUser.emailVerified) {
         adminSnaps = await getDocs(
           query(collection(db, 'restaurantAdmins'), where('email', '==', email)),
         );
@@ -158,7 +153,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAdminRecord(null);
       }
     } catch (err) {
-      console.warn('Admin da’vo tekshiruvida xabar:', err);
+      console.warn('Admin ruxsati tekshiruvida xabar:', err);
+      setAdminRecord(null);
+    } finally {
+      setAdminChecked(true);
     }
   };
 
@@ -176,6 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         setProfile(null);
         setAdminRecord(null);
+        setAdminChecked(true);
       }
       setLoading(false);
     });
@@ -192,41 +191,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       await signInWithEmailAndPassword(auth, email, password);
-    } catch (err) {
-      const message = formatAuthErrorUz(err);
-      setAuthError(message);
-      throw new Error(message);
-    }
-  };
-
-  const registerWithPassword = async (
-    name: string,
-    loginOrEmail: string,
-    password: string,
-    verifyEmail = false,
-  ) => {
-    setAuthError(null);
-    const email = normalizeLoginToEmail(loginOrEmail);
-    if (!email) {
-      const msg = 'Login yoki emailni to‘g‘ri kiriting.';
-      setAuthError(msg);
-      throw new Error(msg);
-    }
-    if (password.length < 6) {
-      const msg = 'Parol kamida 6 ta belgidan iborat bo‘lishi kerak.';
-      setAuthError(msg);
-      throw new Error(msg);
-    }
-    try {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      const cleanName = name.trim().slice(0, 120);
-      if (cleanName) {
-        await updateProfile(cred.user, { displayName: cleanName });
-      }
-      if (verifyEmail && !cred.user.emailVerified) {
-        await sendEmailVerification(cred.user);
-      }
-      await syncUserAndClaims(cred.user);
     } catch (err) {
       const message = formatAuthErrorUz(err);
       setAuthError(message);
@@ -283,12 +247,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         profile,
         adminRecord,
+        adminChecked,
         loading,
         isEmailVerified,
         isSuperAdmin,
         isSuperAdminPendingVerification,
         signInWithPassword,
-        registerWithPassword,
         resendVerificationEmail,
         refreshAuthUser,
         signOut,

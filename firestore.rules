@@ -321,8 +321,8 @@ service cloud.firestore {
     }
 
     match /restaurantAdmins/{adminId} {
-      allow get: if isValidId(adminId) && (isSuperAdmin() || (isSignedIn() && (existing().ownerUid == request.auth.uid || existing().email == request.auth.token.email)));
-      allow list: if isSuperAdmin() || (isSignedIn() && (existing().ownerUid == request.auth.uid || existing().email == request.auth.token.email));
+      allow get: if isValidId(adminId) && (isSuperAdmin() || (isSignedIn() && (existing().ownerUid == request.auth.uid || (existing().email == request.auth.token.email && request.auth.token.email_verified == true))));
+      allow list: if isSuperAdmin() || (isSignedIn() && (existing().ownerUid == request.auth.uid || (existing().email == request.auth.token.email && request.auth.token.email_verified == true)));
       allow create: if isValidId(adminId) && isSuperAdmin() &&
         isValidRestaurantAdmin(incoming()) &&
         incoming().id == adminId &&
@@ -335,7 +335,8 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         (
           isSuperAdmin() ||
-          (existing().email == request.auth.token.email &&
+          (request.auth.token.email_verified == true &&
+            existing().email == request.auth.token.email &&
             incoming().ownerUid == request.auth.uid &&
             incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid', 'updatedAt']))
         );
@@ -350,7 +351,13 @@ service cloud.firestore {
         incoming().id == restaurantId &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
-        (isSuperAdmin() || incoming().ownerUid == request.auth.uid);
+        (
+          isSuperAdmin() ||
+          (incoming().ownerUid == request.auth.uid &&
+            exists(/databases/$(database)/documents/restaurantAdmins/$(incoming().adminId)) &&
+            get(/databases/$(database)/documents/restaurantAdmins/$(incoming().adminId)).data.ownerUid == request.auth.uid &&
+            get(/databases/$(database)/documents/restaurantAdmins/$(incoming().adminId)).data.paused == false)
+        );
       allow update: if isValidId(restaurantId) && isSignedIn() &&
         isValidRestaurant(incoming()) &&
         incoming().id == existing().id &&
@@ -362,7 +369,8 @@ service cloud.firestore {
           (existing().ownerUid == request.auth.uid &&
             incoming().ownerUid == existing().ownerUid &&
             incoming().diff(existing()).affectedKeys().hasOnly(['name', 'restaurantType', 'address', 'isOpen', 'staffUids', 'nextOrderSeq', 'updatedAt'])) ||
-          (exists(/databases/$(database)/documents/restaurantAdmins/$(existing().adminId)) &&
+          (request.auth.token.email_verified == true &&
+            exists(/databases/$(database)/documents/restaurantAdmins/$(existing().adminId)) &&
             get(/databases/$(database)/documents/restaurantAdmins/$(existing().adminId)).data.email == request.auth.token.email &&
             incoming().ownerUid == request.auth.uid &&
             incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid', 'updatedAt']))

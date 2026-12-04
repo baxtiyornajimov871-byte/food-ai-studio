@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Lock, UserCheck } from 'lucide-react';
+import { Eye, EyeOff, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 interface PasswordLoginCardProps {
@@ -8,14 +8,9 @@ interface PasswordLoginCardProps {
   title: string;
   subtitle: string;
   theme?: 'light' | 'dark' | 'cream';
-  allowRegister?: boolean;
-  registerTabLabel?: string;
-  loginTabLabel?: string;
   defaultLogin?: string;
   loginLabel?: string;
   loginPlaceholder?: string;
-  verifyEmailOnRegister?: boolean;
-  hideNameOnRegister?: boolean;
   footer?: React.ReactNode;
 }
 
@@ -25,19 +20,12 @@ export function PasswordLoginCard({
   title,
   subtitle,
   theme = 'cream',
-  allowRegister = true,
-  registerTabLabel = 'Ro‘yxatdan o‘tish',
-  loginTabLabel = 'Kirish',
   defaultLogin = '',
   loginLabel = 'Login yoki Email',
-  loginPlaceholder = 'Masalan: burger1 yoki admin@food.uz',
-  verifyEmailOnRegister = false,
-  hideNameOnRegister = false,
+  loginPlaceholder = 'Masalan: oshmarkaz',
   footer,
 }: PasswordLoginCardProps) {
-  const { signInWithPassword, registerWithPassword, authError, clearAuthError } = useAuth();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [name, setName] = useState('');
+  const { signInWithPassword, authError, clearAuthError } = useAuth();
   const [loginInput, setLoginInput] = useState(defaultLogin);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -87,16 +75,7 @@ export function PasswordLoginCard({
 
     setSubmitting(true);
     try {
-      if (mode === 'login') {
-        await signInWithPassword(loginInput, password);
-      } else {
-        await registerWithPassword(
-          hideNameOnRegister ? 'Super Admin' : name,
-          loginInput,
-          password,
-          verifyEmailOnRegister,
-        );
-      }
+      await signInWithPassword(loginInput, password);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Xatolik yuz berdi.');
     } finally {
@@ -130,68 +109,7 @@ export function PasswordLoginCard({
           </p>
         </div>
 
-        {allowRegister && (
-          <div
-            className={`grid grid-cols-2 p-1 rounded-xl ${
-              isDark ? 'bg-slate-900 border border-slate-700' : 'bg-slate-100'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setLocalError(null);
-                clearAuthError();
-              }}
-              className={`h-9 rounded-lg text-xs font-bold transition-colors ${
-                mode === 'login'
-                  ? isDark
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-white text-[#254432] shadow-sm'
-                  : isDark
-                    ? 'text-slate-400 hover:text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {loginTabLabel}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('register');
-                setLocalError(null);
-                clearAuthError();
-              }}
-              className={`h-9 rounded-lg text-xs font-bold transition-colors ${
-                mode === 'register'
-                  ? isDark
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-white text-[#254432] shadow-sm'
-                  : isDark
-                    ? 'text-slate-400 hover:text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {registerTabLabel}
-            </button>
-          </div>
-        )}
-
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          {mode === 'register' && !hideNameOnRegister && (
-            <div>
-              <label className={labelClass}>Ismingiz</label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Masalan: Jasur Alimov"
-                className={inputClass}
-              />
-            </div>
-          )}
-
           <div>
             <label className={labelClass}>{loginLabel}</label>
             <input
@@ -212,10 +130,10 @@ export function PasswordLoginCard({
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={6}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Kamida 6 ta belgi"
+                placeholder="Parolingizni kiriting"
                 className={`${inputClass} pr-10`}
               />
               <button
@@ -244,12 +162,8 @@ export function PasswordLoginCard({
           )}
 
           <button type="submit" disabled={submitting} className={buttonClass}>
-            {mode === 'login' ? <Lock className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
-            {submitting
-              ? 'Tekshirilmoqda...'
-              : mode === 'login'
-                ? 'Tizimga kirish'
-                : registerTabLabel}
+            <Lock className="w-4 h-4" />
+            {submitting ? 'Tekshirilmoqda...' : 'Tizimga kirish'}
           </button>
         </form>
 

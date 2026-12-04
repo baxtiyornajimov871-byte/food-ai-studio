@@ -195,7 +195,6 @@ export function StaffWorkspacePage({ staffCode }: { staffCode: string }) {
         title="Xodimlar terminali"
         subtitle="Restoran qurilmasini ulash uchun restoran administratori login va paroli bilan kiring."
         theme="light"
-        allowRegister={false}
         footer={
           <>
             <a href="#/" className="hover:text-[#254432]">

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, LogOut, MailCheck, Plus, RefreshCw, Shield, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { PasswordLoginCard } from '../components/PasswordLoginCard';
@@ -39,6 +39,7 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
   const [verifyBusy, setVerifyBusy] = useState(false);
+  const sentVerifyOnceRef = useRef(false);
 
   const [adminModal, setAdminModal] = useState<{
     id?: string;
@@ -62,6 +63,18 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
 
   const [restLimitModal, setRestLimitModal] = useState<Restaurant | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isSuperAdminPendingVerification || sentVerifyOnceRef.current) return;
+    sentVerifyOnceRef.current = true;
+    resendVerificationEmail()
+      .then(() => {
+        setVerifyMessage(`${SUPER_ADMIN_EMAIL} pochtangizga tasdiqlash havolasi yuborildi.`);
+      })
+      .catch(() => {
+        // User can click resend manually if rate-limited
+      });
+  }, [isSuperAdminPendingVerification]);
 
   useEffect(() => {
     if (!isSuperAdmin) return;
@@ -89,14 +102,9 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
         title="Super Admin kirishi"
         subtitle={`Ushbu panel faqat FOOD platformasi egasi (${SUPER_ADMIN_EMAIL}) uchun mo‘ljallangan.`}
         theme="dark"
-        allowRegister
-        loginTabLabel="Kirish"
-        registerTabLabel="Parol o‘rnatish"
         defaultLogin={SUPER_ADMIN_EMAIL}
         loginLabel="Super Admin Email"
         loginPlaceholder={SUPER_ADMIN_EMAIL}
-        verifyEmailOnRegister
-        hideNameOnRegister
         footer={
           <>
             <a href="#/" className="hover:text-white">

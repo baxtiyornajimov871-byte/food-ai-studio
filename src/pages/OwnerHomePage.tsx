@@ -13,6 +13,7 @@ export function OwnerHomePage() {
   const {
     user,
     adminRecord,
+    adminChecked,
     loading,
     isSuperAdmin,
     signOut,
@@ -32,7 +33,7 @@ export function OwnerHomePage() {
     return subscribeOwnerRestaurants(user.uid, setRestaurants);
   }, [user]);
 
-  const restaurantLimit = isSuperAdmin ? 100 : adminRecord?.restaurantLimit || 3;
+  const restaurantLimit = isSuperAdmin ? 100 : adminRecord?.restaurantLimit || 1;
   const stationLimit = isSuperAdmin ? 100 : adminRecord?.stationLimit || 8;
   const staffLimit = isSuperAdmin ? 500 : adminRecord?.staffLimit || 25;
   const planName = isSuperAdmin ? 'Enterprise' : adminRecord?.plan || 'Standart';
@@ -40,6 +41,10 @@ export function OwnerHomePage() {
 
   const handleSeedDemo = async () => {
     if (!user || creatingDemo) return;
+    if (!isSuperAdmin && (!adminRecord || adminRecord.paused)) {
+      setErrorMsg('Sizga Super Admin tomonidan restoran yaratish ruxsati berilmagan.');
+      return;
+    }
     setCreatingDemo(true);
     setErrorMsg(null);
     try {
@@ -61,6 +66,10 @@ export function OwnerHomePage() {
   const handleCreateRestaurant = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || submitting) return;
+    if (!isSuperAdmin && (!adminRecord || adminRecord.paused)) {
+      setErrorMsg('Sizga Super Admin tomonidan restoran yaratish ruxsati berilmagan.');
+      return;
+    }
     if (restaurants.length >= restaurantLimit) {
       setErrorMsg('Sizga ajratilgan restoranlar limiti tugadi.');
       return;
@@ -90,7 +99,7 @@ export function OwnerHomePage() {
     }
   };
 
-  if (loading) {
+  if (loading || (user && !adminChecked)) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
         Yuklanmoqda...
@@ -103,9 +112,8 @@ export function OwnerHomePage() {
       <PasswordLoginCard
         badge="FOOD PLATFORMASI"
         title="Restoran admin kirishi"
-        subtitle="Restoraningiz menyusi, QR-kodlari, kassa va oshxona jarayonlarini boshqarish uchun login va parolingizni kiriting."
+        subtitle="Super Admin tomonidan sizga berilgan login va parol bilan kiring."
         theme="cream"
-        allowRegister
         footer={
           <>
             <a href="#/" className="hover:text-[#254432]">
@@ -117,6 +125,34 @@ export function OwnerHomePage() {
           </>
         }
       />
+    );
+  }
+
+  if (!isSuperAdmin && !adminRecord) {
+    return (
+      <div className="min-h-screen bg-[#F5F1E9] flex items-center justify-center p-6">
+        <div className="bg-[#FFFEFA] border border-[#E7E0D5] rounded-2xl p-8 max-w-md w-full space-y-4">
+          <h1 className="text-xl font-bold text-[#26352B]">Kirish ruxsati berilmagan</h1>
+          <p className="text-sm text-[#5B685E] leading-relaxed">
+            Ushbu hisobga ({user.email}) Super Admin tomonidan administrator ruxsati biriktirilmagan yoki o‘chirilgan. Kirish uchun Super Admin bilan bog‘laning.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={signOut}
+              className="flex-1 h-10 rounded-xl bg-[#254432] text-white text-xs font-bold"
+            >
+              Boshqa login bilan kirish
+            </button>
+            <a
+              href="#/"
+              className="h-10 px-4 rounded-xl border border-[#E7E0D5] text-xs font-semibold flex items-center"
+            >
+              Bosh sahifa
+            </a>
+          </div>
+        </div>
+      </div>
     );
   }
 

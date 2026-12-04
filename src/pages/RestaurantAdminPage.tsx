@@ -86,7 +86,7 @@ export function RestaurantAdminPage({
   restaurantId: string;
   initialTab?: string;
 }) {
-  const { user, loading: authLoading, isSuperAdmin } = useAuth();
+  const { user, adminRecord, loading: authLoading, isSuperAdmin } = useAuth();
   const [tab, setTab] = useState<AdminTab>(
     TABS.some((t) => t.key === initialTab) ? (initialTab as AdminTab) : 'overview',
   );
@@ -148,8 +148,10 @@ export function RestaurantAdminPage({
 
   const canManage = useMemo(() => {
     if (!user || !restaurant) return false;
-    return isSuperAdmin || restaurant.ownerUid === user.uid;
-  }, [user, restaurant, isSuperAdmin]);
+    if (isSuperAdmin) return true;
+    if (restaurant.paused || !adminRecord || adminRecord.paused) return false;
+    return restaurant.ownerUid === user.uid;
+  }, [user, restaurant, isSuperAdmin, adminRecord]);
 
   useEffect(() => {
     if (!user || !restaurant || !canManage) return;
@@ -334,9 +336,8 @@ export function RestaurantAdminPage({
       <PasswordLoginCard
         badge="FOOD · BOSHQARUV"
         title="Restoran boshqaruviga kirish"
-        subtitle="Boshqaruv panelini ochish uchun login va parolingizni kiriting."
+        subtitle="Super Admin tomonidan berilgan login va parolingizni kiriting."
         theme="light"
-        allowRegister={false}
         footer={
           <>
             <a href="#/" className="hover:text-[#254432]">
