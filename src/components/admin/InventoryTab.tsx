@@ -18,6 +18,7 @@ import {
   stockInIngredient,
   stockOutIngredient,
 } from '../../lib/foodService';
+import { ConfirmDialog } from '../ConfirmDialog';
 import {
   formatTimestampDateTime,
   formatUzs,
@@ -75,6 +76,7 @@ export function InventoryTab({
 
   const [recipeProduct, setRecipeProduct] = useState<Product | null>(null);
   const [recipeDraft, setRecipeDraft] = useState<ProductIngredientItem[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<Ingredient | null>(null);
   const [busy, setBusy] = useState(false);
 
   const ingredientById = useMemo(() => {
@@ -787,7 +789,7 @@ export function InventoryTab({
                           </button>
                           <button
                             type="button"
-                            onClick={() => deleteIngredient(restaurant.id, ing.id)}
+                            onClick={() => setDeleteTarget(ing)}
                             className="px-2.5 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50"
                           >
                             O‘chirish
@@ -1415,6 +1417,26 @@ export function InventoryTab({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Masalliqni o‘chirish"
+        description={
+          deleteTarget
+            ? `“${deleteTarget.name}” masallig‘i ombordan butunlay o‘chiriladi. Agar retseptlarda ishlatilgan bo‘lsa, ularni ham tekshiring.`
+            : ''
+        }
+        confirmLabel="Ha, o‘chirish"
+        busyLabel="O‘chirilmoqda..."
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          const target = deleteTarget;
+          await deleteIngredient(restaurant.id, target.id);
+          setDeleteTarget(null);
+          onNotice(`“${target.name}” ombordan o‘chirildi`);
+        }}
+      />
     </div>
   );
 }

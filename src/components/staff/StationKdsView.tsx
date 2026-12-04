@@ -20,6 +20,25 @@ interface StationKdsViewProps {
   orders: Order[];
 }
 
+export function countCompletedItemsToday(orders: Order[], nowMs = Date.now()): number {
+  const start = new Date(nowMs);
+  start.setHours(0, 0, 0, 0);
+  const startOfTodayMs = start.getTime();
+  return orders.reduce((sum, o) => {
+    if (o.status === 'cancelled') return sum;
+    const fallbackOrderMs =
+      o.readyAtMs || toTimestampMillis(o.updatedAt) || toTimestampMillis(o.createdAt);
+    return (
+      sum +
+      o.items.filter((i) => {
+        if (!i.done) return false;
+        const doneMs = i.completedAt || fallbackOrderMs;
+        return doneMs >= startOfTodayMs;
+      }).length
+    );
+  }, 0);
+}
+
 interface KdsTask {
   order: Order;
   item: OrderItem;
@@ -85,10 +104,7 @@ export function StationKdsView({
     });
   });
 
-  const completedTodayCount = orders.reduce(
-    (sum, o) => sum + o.items.filter((i) => i.done).length,
-    0,
-  );
+  const completedTodayCount = countCompletedItemsToday(orders);
 
   const handleAction = async (task: KdsTask) => {
     const key = `${task.order.id}:${task.itemIndex}`;

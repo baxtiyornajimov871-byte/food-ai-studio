@@ -36,9 +36,15 @@ function PlatformLanding() {
           FOOD
         </a>
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#526055]">
-          <a href="#restaurants" className="hover:text-[#254432] whitespace-nowrap shrink-0">
+          <button
+            type="button"
+            onClick={() =>
+              document.getElementById('restaurants')?.scrollIntoView({ behavior: 'smooth' })
+            }
+            className="hover:text-[#254432] whitespace-nowrap shrink-0 cursor-pointer"
+          >
             Restoranlar
-          </a>
+          </button>
           <a href="#/owner" className="hover:text-[#254432] whitespace-nowrap shrink-0">
             Restoran Admin
           </a>

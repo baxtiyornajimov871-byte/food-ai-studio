@@ -3,6 +3,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import {
+  DEFAULT_DELIVERY_FEE,
+  resolveDeliveryFee,
+  validateAndPriceOrderItems,
+  validateOrderContext,
+  type CatalogCategory,
+  type CatalogProduct,
+  type CatalogTable,
+} from './src/server/pricing';
+import {
+  StateMachineError,
+  TERMINAL_ORDER_STATUSES,
+  validateStatusAndPaymentUpdate,
+  type OrderStatusValue,
+} from './src/server/orderStateMachine';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,6 +74,7 @@ interface StoredRestaurant {
   staffLimit: number;
   stationLimit: number;
   plan: string;
+  deliveryFee?: number;
   nextOrderSeq: number;
   createdAt: number;
   updatedAt: number;
@@ -221,7 +237,12 @@ function loadStore(): FoodStore {
     return {
       superAdminPasswordHash: parsed.superAdminPasswordHash || hashPassword(testSuperPass),
       admins: Array.isArray(parsed.admins) ? parsed.admins : [],
-      restaurants: Array.isArray(parsed.restaurants) ? parsed.restaurants : [],
+      restaurants: Array.isArray(parsed.restaurants)
+        ? parsed.restaurants.map((r) => ({
+            ...r,
+            deliveryFee: resolveDeliveryFee(r.deliveryFee),
+          }))
+        : [],
       stations: Array.isArray(parsed.stations) ? parsed.stations : [],
       categories: Array.isArray(parsed.categories) ? parsed.categories : [],
       products: Array.isArray(parsed.products) ? parsed.products : [],
@@ -545,6 +566,7 @@ function createCoreRestaurantRecords(params: {
     staffLimit: Math.max(1, Math.min(500, Number(params.staffLimit) || 20)),
     stationLimit: Math.max(2, Math.min(100, Number(params.stationLimit) || 8)),
     plan: cleanStr(params.plan || 'Standart', 60),
+    deliveryFee: DEFAULT_DELIVERY_FEE,
     nextOrderSeq: 1,
     createdAt: now,
     updatedAt: now,
@@ -634,6 +656,7 @@ function seedDemoRestaurant(params: {
     staffLimit: Math.max(1, Math.min(500, params.staffLimit)),
     stationLimit: Math.max(2, Math.min(100, params.stationLimit)),
     plan: cleanStr(params.plan || 'Pro', 60),
+    deliveryFee: DEFAULT_DELIVERY_FEE,
     nextOrderSeq: 1,
     createdAt: now,
     updatedAt: now,
@@ -1474,6 +1497,14 @@ async function startServer() {
       rest.name = cleanStr(req.body?.name || rest.name, 120);
       rest.restaurantType = cleanStr(req.body?.restaurantType || rest.restaurantType, 80);
       rest.address = cleanStr(req.body?.address ?? rest.address, 240);
+      if (req.body?.deliveryFee !== undefined) {
+        const feeNum = Number(req.body.deliveryFee);
+        if (!Number.isFinite(feeNum) || feeNum < 0 || feeNum > 1_000_000) {
+          res.status(400).json({ error: 'Yetkazib berish narxi 0 dan 1 000 000 gacha bo‘lishi kerak.' });
+          return;
+        }
+        rest.deliveryFee = Math.round(feeNum);
+      }
       rest.isOpen = Boolean(req.body?.isOpen);
       rest.updatedAt = Date.now();
       saveStore();
@@ -2165,87 +2196,51 @@ async function startServer() {
     restaurant: StoredRestaurant;
     body: Record<string, unknown>;
     allowStaffSource: boolean;
-  }): { orderId: string; orderNumber: string } {
+  }): { orderId: string; orderNumber: string; duplicate?: boolean } {
     const { restaurant, body, allowStaffSource } = params;
     const rid = restaurant.id;
     const now = Date.now();
-    const rawSource = cleanStr(body.source, 20);
-    const source =
-      allowStaffSource && ['QR', 'ONLAYN', 'OFITSIANT', 'KASSA'].includes(rawSource)
-        ? rawSource
-        : ['QR', 'ONLAYN'].includes(rawSource)
-          ? rawSource
-          : 'ONLAYN';
-    const isStaffCreated = source === 'KASSA' || source === 'OFITSIANT';
-    const orderType = ['dine_in', 'pickup', 'delivery'].includes(String(body.orderType))
-      ? String(body.orderType)
-      : 'dine_in';
 
-    const rawItems = Array.isArray(body.items) ? body.items : [];
-    if (rawItems.length === 0) {
-      throw new Error('Buyurtma tarkibi bo‘sh.');
+    const restTables = store.tables.filter((t) => t.restaurantId === rid) as unknown as CatalogTable[];
+    const ctx = validateOrderContext({
+      allowStaffSource,
+      restaurant,
+      body,
+      tables: restTables,
+    });
+
+    if (ctx.idempotencyKey) {
+      const existing = store.orders.find(
+        (o) => o.restaurantId === rid && o.idempotencyKey === ctx.idempotencyKey,
+      );
+      if (existing) {
+        return {
+          orderId: existing.id,
+          orderNumber: String(existing.orderNumber || ''),
+          duplicate: true,
+        };
+      }
     }
+
+    const isStaffCreated = ctx.source === 'KASSA' || ctx.source === 'OFITSIANT';
 
     recomputeRestaurantInventoryState(rid);
 
-    // Pre-validate item availability and cumulative warehouse stock sufficiency
-    const ingredientDemand = new Map<string, { demand: number; name: string; unit: string }>();
-    const productQtyTotals = new Map<string, number>();
+    const restProducts = store.products.filter(
+      (p) => p.restaurantId === rid,
+    ) as unknown as CatalogProduct[];
+    const restCategories = store.categories.filter(
+      (c) => c.restaurantId === rid,
+    ) as unknown as CatalogCategory[];
 
-    for (const entry of rawItems.slice(0, 50) as Array<Record<string, unknown>>) {
-      const prodObj = (entry.product as Record<string, unknown>) || entry;
-      const productId = cleanStr(prodObj.id || entry.productId, 128);
-      const itemQty = Math.max(1, Math.min(99, Number(entry.qty) || 1));
-      const catalogProd = store.products.find(
-        (p) => p.restaurantId === rid && p.id === productId,
-      );
+    const priced = validateAndPriceOrderItems({
+      rawItems: body.items,
+      products: restProducts,
+      categories: restCategories,
+      allowStaffSource,
+    });
 
-      if (!catalogProd || catalogProd.active === false) {
-        throw new Error(`"${cleanStr(prodObj.name || 'Mahsulot', 120)}" menyuda faol emas.`);
-      }
-
-      if (catalogProd.isOrderable === false || catalogProd.available === false) {
-        const blockers = Array.isArray(catalogProd.blockingIngredients)
-          ? (catalogProd.blockingIngredients as string[])
-          : [];
-        if (catalogProd.isOutOfStockByRecipe && blockers.length > 0) {
-          throw new Error(
-            `"${catalogProd.name}" vaqtincha tugagan (omborda yetarli emas: ${blockers.join(', ')}).`,
-          );
-        }
-        throw new Error(`"${catalogProd.name}" hozirda buyurtma uchun mavjud emas.`);
-      }
-
-      const nextProdTotal = (productQtyTotals.get(productId) || 0) + itemQty;
-      productQtyTotals.set(productId, nextProdTotal);
-
-      if (
-        typeof catalogProd.maxProducibleCount === 'number' &&
-        nextProdTotal > catalogProd.maxProducibleCount
-      ) {
-        throw new Error(
-          `"${catalogProd.name}" uchun omborda ko‘pi bilan ${catalogProd.maxProducibleCount} dona zaxira qolgan.`,
-        );
-      }
-
-      const recipeList = Array.isArray(catalogProd.recipe)
-        ? (catalogProd.recipe as Array<Record<string, unknown>>)
-        : [];
-      for (const rec of recipeList) {
-        const reqPerUnit = Number(rec.qty || 0);
-        if (reqPerUnit <= 0) continue;
-        const ingId = String(rec.ingredientId);
-        const prev = ingredientDemand.get(ingId);
-        const addDemand = Math.round(reqPerUnit * itemQty * 100) / 100;
-        ingredientDemand.set(ingId, {
-          demand: Math.round(((prev?.demand || 0) + addDemand) * 100) / 100,
-          name: String(rec.ingredientName || prev?.name || 'Masalliq'),
-          unit: String(rec.unit || prev?.unit || ''),
-        });
-      }
-    }
-
-    for (const [ingId, reqInfo] of ingredientDemand.entries()) {
+    for (const [ingId, reqInfo] of priced.ingredientDemand.entries()) {
       const ing = store.ingredients.find((x) => x.restaurantId === rid && x.id === ingId);
       const avail = ing ? Math.max(0, Number(ing.stockQty || 0)) : 0;
       if (!ing || avail + 1e-9 < reqInfo.demand) {
@@ -2258,33 +2253,18 @@ async function startServer() {
     }
 
     const kassaStationId = cleanStr(body.kassaStationId, 128);
-    const orderItems = rawItems.slice(0, 50).map((entry: Record<string, unknown>) => {
-      const prodObj = (entry.product as Record<string, unknown>) || entry;
-      const productId = cleanStr(prodObj.id || entry.productId, 128);
-      const catalogProd = store.products.find(
-        (p) => p.restaurantId === rid && p.id === productId,
+    const orderItems = priced.items.map((item) => {
+      const wf = store.workflows.find(
+        (w) => w.restaurantId === rid && w.categoryId === item.categoryId,
       );
-      const catId = cleanStr(catalogProd?.categoryId || prodObj.categoryId, 128);
-      const basePrice = catalogProd
-        ? typeof catalogProd.discountPrice === 'number' && catalogProd.discountPrice > 0
-          ? catalogProd.discountPrice
-          : Number(catalogProd.price) || 0
-        : Number(prodObj.price) || 0;
-
-      const mods = Array.isArray(entry.modifiers) ? entry.modifiers : [];
-      const modsTotal = mods.reduce((s, m) => s + (Number((m as { price?: unknown }).price) || 0), 0);
-      const unitPrice = Math.max(0, basePrice + modsTotal);
-
-      const wf = store.workflows.find((w) => w.restaurantId === rid && w.categoryId === catId);
       let stages: string[] = Array.isArray(wf?.stages) ? [...(wf.stages as string[])] : [];
-      const prodStation = cleanStr(catalogProd?.stationId || prodObj.stationId, 128);
-      if (!stages.length && prodStation) {
-        stages = [`station:${prodStation}`];
+      if (!stages.length && item.stationId) {
+        stages = [`station:${item.stationId}`];
       }
 
       let initialStage = 0;
       if (
-        source === 'KASSA' &&
+        ctx.source === 'KASSA' &&
         kassaStationId &&
         stages.length > 1 &&
         stages[0] === `station:${kassaStationId}`
@@ -2292,33 +2272,27 @@ async function startServer() {
         initialStage = 1;
       }
 
-      const itemNote = cleanStr(entry.note, 160);
-      const prepMinutes = Math.max(
-        1,
-        Math.min(240, Number(catalogProd?.prepMinutes || prodObj.prepMinutes) || 10),
-      );
-      const itemQty = Math.max(1, Math.min(99, Number(entry.qty) || 1));
       const itemDone = stages.length === 0;
       return {
-        productId,
-        categoryId: catId,
-        name: cleanStr(catalogProd?.name || prodObj.name, 120),
-        unitPrice,
-        qty: itemQty,
-        modifiers: mods,
-        ...(itemNote ? { note: itemNote } : {}),
+        productId: item.productId,
+        categoryId: item.categoryId,
+        name: item.name,
+        unitPrice: item.unitPrice,
+        qty: item.qty,
+        modifiers: item.modifiers,
+        ...(item.note ? { note: item.note } : {}),
         stages,
         stageIndex: initialStage,
         started: false,
         done: itemDone,
-        prepMinutes,
+        prepMinutes: item.prepMinutes,
         prepStartedAt: now,
         ...(itemDone ? { completedAt: now, slaStatus: 'on_time' } : {}),
       };
     });
 
-    const subtotal = orderItems.reduce((sum, it) => sum + it.unitPrice * it.qty, 0);
-    const deliveryFee = orderType === 'delivery' ? 12000 : 0;
+    const subtotal = priced.subtotal;
+    const deliveryFee = ctx.deliveryFee;
     const total = subtotal + deliveryFee;
 
     const paidNow = isStaffCreated && Boolean(body.markPaidImmediately);
@@ -2333,38 +2307,18 @@ async function startServer() {
     restaurant.nextOrderSeq = seqNum + 1;
     const orderNumber = `#${String(100 + seqNum)}`;
 
-    const paymentMethod = ['cash', 'card', 'online'].includes(String(body.paymentMethod))
-      ? String(body.paymentMethod)
-      : 'cash';
-
-    const tableObj = body.table as Record<string, unknown> | undefined;
-    const tableId = cleanStr(tableObj?.id || body.tableId, 128);
-    const resolvedTableNumber = cleanStr(
-      tableObj?.number || body.tableNumberFallback || body.tableNumber,
-      12,
-    );
-    const customerNameClean = cleanStr(body.customerName || 'Mehmon', 80);
-    const phoneClean = cleanStr(body.customerPhone, 30);
-    const addrClean = cleanStr(body.deliveryAddress, 240);
-    const noteClean = cleanStr(body.note, 300);
     const staffObj = body.staff as Record<string, unknown> | undefined;
     const staffId = cleanStr(staffObj?.id, 128);
     const staffName = cleanStr(staffObj?.name, 120);
     const orderPrepMinutes = Math.max(1, ...orderItems.map((i) => i.prepMinutes || 10));
 
     // Deduct recipe ingredients from warehouse stock on order creation
-    orderItems.forEach((item) => {
-      const catalogProd = store.products.find(
-        (p) => p.restaurantId === rid && p.id === item.productId,
-      );
-      const recipeList = Array.isArray(catalogProd?.recipe)
-        ? (catalogProd.recipe as Array<Record<string, unknown>>)
-        : [];
-      recipeList.forEach((rec) => {
-        const usedQty = Math.round(Number(rec.qty || 0) * item.qty * 100) / 100;
+    priced.items.forEach((item) => {
+      item.recipe.forEach((rec) => {
+        const usedQty = Math.round(rec.qty * item.qty * 100) / 100;
         if (usedQty <= 0) return;
         const ing = store.ingredients.find(
-          (x) => x.restaurantId === rid && x.id === String(rec.ingredientId),
+          (x) => x.restaurantId === rid && x.id === rec.ingredientId,
         );
         if (ing) {
           const prevQty = Math.max(0, Number(ing.stockQty || 0));
@@ -2387,7 +2341,7 @@ async function startServer() {
               shortage > 0
                 ? `${item.qty}× ${item.name} (${shortage} ${ing.unit} yetishmadi)`
                 : `${item.qty}× ${item.name}`,
-            actorName: staffName || customerNameClean || 'Buyurtma',
+            actorName: staffName || ctx.customerName || 'Buyurtma',
             createdAt: now,
           });
         }
@@ -2400,22 +2354,23 @@ async function startServer() {
       ownerUid: restaurant.ownerUid,
       staffUids: restaurant.staffUids || [],
       orderNumber,
-      source,
-      orderType,
-      ...(tableId ? { tableId } : {}),
-      ...(resolvedTableNumber ? { tableNumber: resolvedTableNumber } : {}),
-      customerName: customerNameClean,
-      ...(phoneClean ? { customerPhone: phoneClean } : {}),
-      ...(addrClean ? { deliveryAddress: addrClean } : {}),
-      ...(noteClean ? { note: noteClean } : {}),
+      source: ctx.source,
+      orderType: ctx.orderType,
+      ...(ctx.tableId ? { tableId: ctx.tableId } : {}),
+      ...(ctx.tableNumber ? { tableNumber: ctx.tableNumber } : {}),
+      customerName: ctx.customerName,
+      ...(ctx.customerPhone ? { customerPhone: ctx.customerPhone } : {}),
+      ...(ctx.deliveryAddress ? { deliveryAddress: ctx.deliveryAddress } : {}),
+      ...(ctx.note ? { note: ctx.note } : {}),
       status: initialStatus,
-      paymentMethod,
+      paymentMethod: ctx.paymentMethod,
       paymentStatus: paidNow ? 'paid' : 'unpaid',
       paidAmount: paidNow ? total : 0,
       subtotal,
+      deliveryFee,
       discountAmount: 0,
       total,
-      idempotencyKey: cleanStr(body.idempotencyKey, 128) || makeId('idem'),
+      idempotencyKey: ctx.idempotencyKey || makeId('idem'),
       ...(staffId ? { staffId } : {}),
       ...(staffName ? { staffName } : {}),
       prepMinutes: orderPrepMinutes,
@@ -2431,9 +2386,9 @@ async function startServer() {
       restaurantId: rid,
       ownerUid: restaurant.ownerUid,
       orderNumber,
-      source,
-      orderType,
-      ...(resolvedTableNumber ? { tableNumber: resolvedTableNumber } : {}),
+      source: ctx.source,
+      orderType: ctx.orderType,
+      ...(ctx.tableNumber ? { tableNumber: ctx.tableNumber } : {}),
       status: initialStatus,
       itemsCount: orderItems.length,
       readyCount: orderItems.filter((i) => i.done).length,
@@ -2442,8 +2397,8 @@ async function startServer() {
       updatedAt: now,
     });
 
-    if (isStaffCreated && tableId) {
-      const tbl = store.tables.find((t) => t.restaurantId === rid && t.id === tableId);
+    if (isStaffCreated && ctx.tableId) {
+      const tbl = store.tables.find((t) => t.restaurantId === rid && t.id === ctx.tableId);
       if (tbl) {
         tbl.hallStatus = 'has_order';
         tbl.updatedAt = now;
@@ -2459,7 +2414,7 @@ async function startServer() {
         orderId,
         orderNumber,
         amount: total,
-        method: paymentMethod,
+        method: ctx.paymentMethod,
         status: 'paid',
         recordedBy: staffName || 'Kassir',
         createdAt: now,
@@ -2494,12 +2449,20 @@ async function startServer() {
   app.post(
     '/api/restaurants/:restaurantId/orders/:orderId/advance',
     requireRestaurantAccess,
-    (req, res) => {
+    (req: AuthenticatedRequest, res) => {
       const rid = String(req.params.restaurantId);
       const oid = String(req.params.orderId);
+      const rest = store.restaurants.find((r) => r.id === rid)!;
       const order = store.orders.find((o) => o.restaurantId === rid && o.id === oid);
       if (!order) {
         res.status(404).json({ error: 'Buyurtma topilmadi.' });
+        return;
+      }
+      const currentStatus = String(order.status || '') as OrderStatusValue;
+      if (TERMINAL_ORDER_STATUSES.has(currentStatus)) {
+        res.status(409).json({
+          error: 'Yakunlangan yoki bekor qilingan buyurtma bosqichini o‘zgartirib bo‘lmaydi.',
+        });
         return;
       }
       const itemIndex = Number(req.body?.itemIndex);
@@ -2602,6 +2565,20 @@ async function startServer() {
         }
       }
 
+      if (nextStatus !== currentStatus) {
+        store.auditLogs.unshift({
+          id: makeId('log'),
+          restaurantId: rid,
+          ownerUid: rest.ownerUid,
+          staffUids: rest.staffUids || [],
+          actorName: req.sessionUser?.displayName || req.sessionUser?.login || 'Xodim',
+          actorRole: req.sessionUser?.role || 'staff',
+          action: `Buyurtma ${String(order.orderNumber)} bosqichi yangilandi`,
+          details: `Holat: ${currentStatus} → ${nextStatus}`,
+          createdAt: now,
+        });
+      }
+
       saveStore();
       broadcastChange(rid);
       res.json({ ok: true });
@@ -2611,7 +2588,7 @@ async function startServer() {
   app.patch(
     '/api/restaurants/:restaurantId/orders/:orderId/status-payment',
     requireRestaurantAccess,
-    (req, res) => {
+    (req: AuthenticatedRequest, res) => {
       const rid = String(req.params.restaurantId);
       const oid = String(req.params.orderId);
       const rest = store.restaurants.find((r) => r.id === rid)!;
@@ -2621,22 +2598,42 @@ async function startServer() {
         return;
       }
 
+      const sessionUser = req.sessionUser!;
+      const actorName = sessionUser.displayName || sessionUser.login || 'Admin';
+      const actorRole = sessionUser.role;
+
+      let decision;
+      try {
+        decision = validateStatusAndPaymentUpdate({
+          currentStatus: String(order.status),
+          currentPaymentStatus: String(order.paymentStatus),
+          currentPaymentMethod: String(order.paymentMethod),
+          currentPaidAmount: Number(order.paidAmount || 0),
+          orderTotal: Number(order.total || 0),
+          body: (req.body || {}) as Record<string, unknown>,
+          actorRole,
+        });
+      } catch (err) {
+        if (err instanceof StateMachineError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Holatni yangilash xatosi.' });
+        return;
+      }
+
       const now = Date.now();
       const prevStatus = String(order.status);
       const prevPayStatus = String(order.paymentStatus);
-      const nextStatus = req.body?.status ? String(req.body.status) : prevStatus;
-      const nextPayMethod = req.body?.paymentMethod
-        ? String(req.body.paymentMethod)
-        : String(order.paymentMethod);
-      const nextPayStatus = req.body?.paymentStatus
-        ? String(req.body.paymentStatus)
-        : prevPayStatus;
-      const nextPaidAmount =
-        typeof req.body?.paidAmount === 'number'
-          ? Math.max(0, req.body.paidAmount)
-          : Number(order.paidAmount || 0);
-      const recordedBy = cleanStr(req.body?.recordedBy, 120) || 'Xodim';
-      const actorRole = cleanStr(req.body?.actorRole, 40) || 'staff';
+      const {
+        nextStatus,
+        nextPaymentMethod: nextPayMethod,
+        nextPaymentStatus: nextPayStatus,
+        nextPaidAmount,
+        isReopen,
+        paymentChanged,
+        paymentDelta,
+      } = decision;
 
       let items = (order.items as Array<Record<string, unknown>>).map((it) => ({ ...it }));
       if (nextStatus === 'ready' || nextStatus === 'served' || nextStatus === 'completed') {
@@ -2683,35 +2680,47 @@ async function startServer() {
       order.updatedAt = now;
 
       if (prevStatus !== 'cancelled' && nextStatus === 'cancelled') {
-        const orderMovements = store.stockMovements.filter(
-          (m) => m.restaurantId === rid && m.orderId === oid && m.type === 'out' && Number(m.qty || 0) > 0,
-        );
-        orderMovements.forEach((mov) => {
-          const ing = store.ingredients.find(
-            (x) => x.restaurantId === rid && x.id === String(mov.ingredientId),
+        const alreadyRestored =
+          Boolean(order.stockRestored) ||
+          store.stockMovements.some(
+            (m) => m.restaurantId === rid && m.orderId === oid && m.type === 'restore',
           );
-          const restoreQty = Number(mov.qty || 0);
-          if (ing && restoreQty > 0) {
-            ing.stockQty = Math.round((Number(ing.stockQty || 0) + restoreQty) * 100) / 100;
-            ing.updatedAt = now;
-            store.stockMovements.unshift({
-              id: makeId('mov'),
-              restaurantId: rid,
-              ownerUid: rest.ownerUid,
-              ingredientId: ing.id,
-              ingredientName: ing.name,
-              unit: ing.unit,
-              type: 'restore',
-              qty: restoreQty,
-              orderId: oid,
-              orderNumber: String(order.orderNumber),
-              note: `Bekor qilingan buyurtma (${String(order.orderNumber)}) qaytarildi`,
-              actorName: recordedBy,
-              createdAt: now,
-            });
-          }
-        });
-        recomputeRestaurantInventoryState(rid);
+        if (!alreadyRestored) {
+          const orderMovements = store.stockMovements.filter(
+            (m) =>
+              m.restaurantId === rid &&
+              m.orderId === oid &&
+              m.type === 'out' &&
+              Number(m.qty || 0) > 0,
+          );
+          orderMovements.forEach((mov) => {
+            const ing = store.ingredients.find(
+              (x) => x.restaurantId === rid && x.id === String(mov.ingredientId),
+            );
+            const restoreQty = Number(mov.qty || 0);
+            if (ing && restoreQty > 0) {
+              ing.stockQty = Math.round((Number(ing.stockQty || 0) + restoreQty) * 100) / 100;
+              ing.updatedAt = now;
+              store.stockMovements.unshift({
+                id: makeId('mov'),
+                restaurantId: rid,
+                ownerUid: rest.ownerUid,
+                ingredientId: ing.id,
+                ingredientName: ing.name,
+                unit: ing.unit,
+                type: 'restore',
+                qty: restoreQty,
+                orderId: oid,
+                orderNumber: String(order.orderNumber),
+                note: `Bekor qilingan buyurtma (${String(order.orderNumber)}) qaytarildi`,
+                actorName,
+                createdAt: now,
+              });
+            }
+          });
+          order.stockRestored = true;
+          recomputeRestaurantInventoryState(rid);
+        }
       }
 
       const ticket = store.orderTickets.find((t) => t.restaurantId === rid && t.id === oid);
@@ -2741,7 +2750,11 @@ async function startServer() {
         }
       }
 
-      if (req.body?.paymentStatus && nextPayStatus !== 'unpaid' && nextPayStatus !== prevPayStatus) {
+      if (
+        paymentChanged &&
+        (nextPayStatus === 'paid' || nextPayStatus === 'partial' || nextPayStatus === 'refunded') &&
+        paymentDelta > 0
+      ) {
         store.payments.unshift({
           id: makeId('pay'),
           restaurantId: rid,
@@ -2749,10 +2762,10 @@ async function startServer() {
           staffUids: rest.staffUids || [],
           orderId: oid,
           orderNumber: order.orderNumber,
-          amount: nextPaidAmount || Number(order.total || 0),
+          amount: paymentDelta,
           method: nextPayMethod,
           status: nextPayStatus,
-          recordedBy,
+          recordedBy: actorName,
           createdAt: now,
         });
       }
@@ -2762,14 +2775,16 @@ async function startServer() {
         restaurantId: rid,
         ownerUid: rest.ownerUid,
         staffUids: rest.staffUids || [],
-        actorName: recordedBy,
+        actorName,
         actorRole,
-        action: `Buyurtma ${String(order.orderNumber)} yangilandi`,
-        details: `Holat: ${nextStatus} · To‘lov: ${nextPayStatus}`,
+        action: isReopen
+          ? `Buyurtma ${String(order.orderNumber)} qayta ochildi`
+          : `Buyurtma ${String(order.orderNumber)} yangilandi`,
+        details: `Holat: ${prevStatus} → ${nextStatus} · To‘lov: ${prevPayStatus} → ${nextPayStatus} (${nextPaidAmount} so‘m)`,
         createdAt: now,
       });
 
-      if (req.body?.paymentStatus === 'paid' && prevPayStatus !== 'paid') {
+      if (nextPayStatus === 'paid' && prevPayStatus !== 'paid') {
         const customerName = cleanStr(order.customerName, 80) || 'Mehmon';
         const customerPhone = cleanStr(order.customerPhone, 30);
         const custKey =
@@ -2801,7 +2816,7 @@ async function startServer() {
 
       saveStore();
       broadcastChange(rid);
-      res.json({ ok: true });
+      res.json({ ok: true, status: nextStatus, paymentStatus: nextPayStatus, paidAmount: nextPaidAmount });
     },
   );
 

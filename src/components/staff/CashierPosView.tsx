@@ -78,6 +78,8 @@ export function CashierPosView({
   const [payMethod, setPayMethod] = useState<PaymentMethod>('cash');
   const [payStatus, setPayStatus] = useState<PaymentStatus>('paid');
   const [payAmount, setPayAmount] = useState<number>(0);
+  const [payModalError, setPayModalError] = useState<string | null>(null);
+  const [queueError, setQueueError] = useState<string | null>(null);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
 
   const filteredOrders = useMemo(() => {
@@ -97,6 +99,11 @@ export function CashierPosView({
     );
   }, [products, posCategoryId]);
 
+  const configuredDeliveryFee =
+    typeof restaurant.deliveryFee === 'number' && restaurant.deliveryFee >= 0
+      ? restaurant.deliveryFee
+      : 12000;
+
   const posTotal = useMemo(() => {
     const sub = posCart.reduce((s, item) => {
       const price =
@@ -105,8 +112,8 @@ export function CashierPosView({
           : item.product.price;
       return s + price * item.qty;
     }, 0);
-    return sub + (posOrderType === 'delivery' && posCart.length > 0 ? 12000 : 0);
-  }, [posCart, posOrderType]);
+    return sub + (posOrderType === 'delivery' && posCart.length > 0 ? configuredDeliveryFee : 0);
+  }, [posCart, posOrderType, configuredDeliveryFee]);
 
   const isProductOrderable = (p: Product) =>
     p.isOrderable !== undefined ? p.isOrderable : p.available;
@@ -207,6 +214,7 @@ export function CashierPosView({
 
   const handleQuickStatus = async (order: Order, nextStatus: OrderStatus) => {
     setBusyOrderId(order.id);
+    setQueueError(null);
     try {
       await updateOrderStatusAndPayment({
         restaurant,
@@ -215,6 +223,8 @@ export function CashierPosView({
         recordedBy: activeStaff.name,
         actorRole: activeStaff.role,
       });
+    } catch (err) {
+      setQueueError(err instanceof Error ? err.message : 'Buyurtma holatini yangilab bo‘lmadi.');
     } finally {
       setBusyOrderId(null);
     }
@@ -225,11 +235,13 @@ export function CashierPosView({
     setPayMethod(order.paymentMethod || 'cash');
     setPayStatus('paid');
     setPayAmount(order.total);
+    setPayModalError(null);
   };
 
   const submitPaymentUpdate = async () => {
     if (!payModalOrder) return;
     setBusyOrderId(payModalOrder.id);
+    setPayModalError(null);
     try {
       await updateOrderStatusAndPayment({
         restaurant,
@@ -245,6 +257,8 @@ export function CashierPosView({
         actorRole: activeStaff.role,
       });
       setPayModalOrder(null);
+    } catch (err) {
+      setPayModalError(err instanceof Error ? err.message : 'To‘lovni qayd etib bo‘lmadi.');
     } finally {
       setBusyOrderId(null);
     }
@@ -348,6 +362,12 @@ export function CashierPosView({
               </select>
             </div>
           </div>
+
+          {queueError && (
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+              {queueError}
+            </div>
+          )}
 
           {filteredOrders.length === 0 ? (
             <div className="bg-white border border-dashed border-slate-300 rounded-xl py-16 text-center text-slate-500 text-sm">
@@ -521,7 +541,7 @@ export function CashierPosView({
                               Yakunlash
                             </button>
                           )}
-                        {!isClosed && (
+                        {!isClosed && order.status !== 'served' && (
                           <button
                             type="button"
                             disabled={busyOrderId === order.id}
@@ -908,7 +928,15 @@ export function CashierPosView({
                 </label>
                 <select
                   value={payStatus}
-                  onChange={(e) => setPayStatus(e.target.value as PaymentStatus)}
+                  onChange={(e) => {
+                    const next = e.target.value as PaymentStatus;
+                    setPayStatus(next);
+                    if (next === 'paid') setPayAmount(payModalOrder.total);
+                    else if (next === 'refunded' || next === 'unpaid') setPayAmount(0);
+                    else if (next === 'partial' && payAmount >= payModalOrder.total) {
+                      setPayAmount(Math.max(0, Math.round(payModalOrder.total / 2)));
+                    }
+                  }}
                   className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm"
                 >
                   <option value="paid">To‘langan</option>
@@ -924,11 +952,19 @@ export function CashierPosView({
                 <input
                   type="number"
                   min={0}
+                  max={payModalOrder.total}
+                  disabled={payStatus === 'refunded'}
                   value={payAmount}
                   onChange={(e) => setPayAmount(Number(e.target.value))}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 font-mono-num text-sm"
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 font-mono-num text-sm disabled:bg-slate-50"
                 />
               </div>
+
+              {payModalError && (
+                <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5">
+                  {payModalError}
+                </p>
+              )}
             </div>
 
             <div className="pt-2 flex justify-end gap-2">

@@ -190,7 +190,11 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
     }, 0);
   }, [cart]);
 
-  const deliveryFee = orderType === 'delivery' && cart.length > 0 ? 12000 : 0;
+  const configuredDeliveryFee =
+    typeof restaurant?.deliveryFee === 'number' && restaurant.deliveryFee >= 0
+      ? restaurant.deliveryFee
+      : 12000;
+  const deliveryFee = orderType === 'delivery' && cart.length > 0 ? configuredDeliveryFee : 0;
   const totalAmount = subtotal + deliveryFee;
   const totalItemsCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
@@ -332,12 +336,21 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
       setFormError('Iltimos, ismingizni kiriting.');
       return;
     }
+    const effectiveOrderType = mode === 'table' ? 'dine_in' : orderType;
+    if (effectiveOrderType === 'dine_in' && !selectedOnlineTable) {
+      setFormError('Restoranda buyurtma berish uchun faol stolni tanlang.');
+      return;
+    }
     const digitsPhone = customerPhone.replace(/\D/g, '');
+    if (effectiveOrderType === 'delivery' && (digitsPhone.length < 9 || digitsPhone.length > 12)) {
+      setFormError('Yetkazib berish uchun telefon raqamini (9–12 ta raqam) kiriting.');
+      return;
+    }
     if (customerPhone.trim() && (digitsPhone.length < 9 || digitsPhone.length > 12)) {
       setFormError('Telefon raqamini 9–12 ta raqam bilan kiriting.');
       return;
     }
-    if (orderType === 'delivery' && deliveryAddress.trim().length < 5) {
+    if (effectiveOrderType === 'delivery' && deliveryAddress.trim().length < 5) {
       setFormError('Yetkazib berish manzilini to‘liq kiriting.');
       return;
     }
@@ -559,23 +572,30 @@ export function PublicMenuPage({ staffCode, mode, lockedTableNumber }: PublicMen
           </div>
         )}
 
-        {mode !== 'table' && orderType === 'dine_in' && tables.length > 0 && (
+        {mode !== 'table' && orderType === 'dine_in' && (
           <div>
             <label className="block text-xs font-semibold text-[#4E5C50] mb-1.5">
-              Stol raqami <span className="font-normal text-[#7B867C]">(ixtiyoriy)</span>
+              Stol raqami *
             </label>
-            <select
-              value={selectedTableNumber}
-              onChange={(e) => setSelectedTableNumber(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl bg-[#FFFEFA] border border-[#D8D1C4] text-sm text-[#26352B] focus:outline-none focus:border-[#BD7655]"
-            >
-              <option value="">Stol tanlanmagan</option>
-              {tables.map((t) => (
-                <option key={t.id} value={t.number}>
-                  {t.name} ({t.number}-stol)
-                </option>
-              ))}
-            </select>
+            {tables.length > 0 ? (
+              <select
+                required
+                value={selectedTableNumber}
+                onChange={(e) => setSelectedTableNumber(e.target.value)}
+                className="w-full h-11 px-3.5 rounded-xl bg-[#FFFEFA] border border-[#D8D1C4] text-sm text-[#26352B] focus:outline-none focus:border-[#BD7655]"
+              >
+                <option value="">Stolni tanlang</option>
+                {tables.map((t) => (
+                  <option key={t.id} value={t.number}>
+                    {t.name} ({t.number}-stol)
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="text-xs text-[#9A3A32] bg-[#FDF0EE] border border-[#E8C5C0] rounded-xl px-3 py-2.5">
+                Hozircha faol stollar mavjud emas. “Olib ketish” yoki “Yetkazish” turini tanlang.
+              </p>
+            )}
           </div>
         )}
 

@@ -14,6 +14,7 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../context/AuthContext';
 import { BackButton } from '../components/BackButton';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PasswordLoginCard } from '../components/PasswordLoginCard';
 import {
   deleteCategory,
@@ -129,6 +130,10 @@ export function RestaurantAdminPage({
   const [categoryModal, setCategoryModal] = useState<Partial<MenuCategory> | null>(null);
   const [productModal, setProductModal] = useState<Partial<Product> | null>(null);
   const [staffModal, setStaffModal] = useState<Partial<StaffMember> | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: 'table' | 'station' | 'category' | 'product' | 'staff'; id: string; label: string }
+    | null
+  >(null);
 
   // Workflow builder state
   const [selectedWfCatId, setSelectedWfCatId] = useState<string>('');
@@ -143,6 +148,7 @@ export function RestaurantAdminPage({
   const [restName, setRestName] = useState('');
   const [restType, setRestType] = useState('');
   const [restAddress, setRestAddress] = useState('');
+  const [restDeliveryFee, setRestDeliveryFee] = useState<number>(12000);
   const [restOpen, setRestOpen] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
 
@@ -160,6 +166,7 @@ export function RestaurantAdminPage({
         setRestName(r.name);
         setRestType(r.restaurantType);
         setRestAddress(r.address);
+        setRestDeliveryFee(typeof r.deliveryFee === 'number' ? r.deliveryFee : 12000);
         setRestOpen(r.isOpen);
       }
     });
@@ -813,7 +820,13 @@ export function RestaurantAdminPage({
                             </button>
                             <button
                               type="button"
-                              onClick={() => deleteTable(restaurant.id, t.id)}
+                              onClick={() =>
+                                setPendingDelete({
+                                  kind: 'table',
+                                  id: t.id,
+                                  label: `${t.number}-stol (${t.name})`,
+                                })
+                              }
                               className="px-2.5 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50"
                             >
                               O‘chirish
@@ -896,7 +909,13 @@ export function RestaurantAdminPage({
                         {!st.isCore && (
                           <button
                             type="button"
-                            onClick={() => deleteStation(restaurant.id, st.id)}
+                            onClick={() =>
+                              setPendingDelete({
+                                kind: 'station',
+                                id: st.id,
+                                label: st.name,
+                              })
+                            }
                             className="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50"
                           >
                             O‘chirish
@@ -956,7 +975,14 @@ export function RestaurantAdminPage({
                           </button>
                           <button
                             type="button"
-                            onClick={() => deleteCategory(restaurant.id, cat.id)}
+                            onClick={() =>
+                              setPendingDelete({
+                                kind: 'category',
+                                id: cat.id,
+                                label: cat.name,
+                              })
+                            }
+                            aria-label={`${cat.name} turkumini o‘chirish`}
                             className="px-2 py-1 rounded border border-red-200 bg-white text-xs text-red-700"
                           >
                             ×
@@ -1092,7 +1118,13 @@ export function RestaurantAdminPage({
                             </button>
                             <button
                               type="button"
-                              onClick={() => deleteProduct(restaurant.id, p.id)}
+                              onClick={() =>
+                                setPendingDelete({
+                                  kind: 'product',
+                                  id: p.id,
+                                  label: p.name,
+                                })
+                              }
                               className="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700"
                             >
                               O‘chirish
@@ -1351,7 +1383,13 @@ export function RestaurantAdminPage({
                           </button>
                           <button
                             type="button"
-                            onClick={() => deleteStaffMember(restaurant.id, stf.id)}
+                            onClick={() =>
+                              setPendingDelete({
+                                kind: 'staff',
+                                id: stf.id,
+                                label: stf.name,
+                              })
+                            }
                             className="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700"
                           >
                             O‘chirish
@@ -1534,7 +1572,21 @@ export function RestaurantAdminPage({
                       className="w-full h-10 px-3 rounded-xl border border-slate-200"
                     />
                   </div>
-                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Yetkazib berish narxi (so‘m)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1000000}
+                      step={500}
+                      value={restDeliveryFee}
+                      onChange={(e) => setRestDeliveryFee(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono-num"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer md:self-end md:pb-2.5">
                     <input
                       type="checkbox"
                       checked={restOpen}
@@ -1554,6 +1606,7 @@ export function RestaurantAdminPage({
                         name: restName,
                         restaurantType: restType,
                         address: restAddress,
+                        deliveryFee: Math.max(0, Math.round(Number(restDeliveryFee) || 0)),
                         isOpen: restOpen,
                       });
                       showNotice('Sozlamalar saqlandi');
@@ -2250,6 +2303,46 @@ export function RestaurantAdminPage({
           </form>
         </ModalBox>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={
+          pendingDelete?.kind === 'table'
+            ? 'Stolni o‘chirish'
+            : pendingDelete?.kind === 'station'
+              ? 'Ish turkumini o‘chirish'
+              : pendingDelete?.kind === 'category'
+                ? 'Menyu turkumini o‘chirish'
+                : pendingDelete?.kind === 'product'
+                  ? 'Mahsulotni o‘chirish'
+                  : 'Xodimni o‘chirish'
+        }
+        description={
+          pendingDelete
+            ? `“${pendingDelete.label}” butunlay o‘chiriladi. Ushbu amalni ortga qaytarib bo‘lmaydi.`
+            : ''
+        }
+        confirmLabel="Ha, o‘chirish"
+        busyLabel="O‘chirilmoqda..."
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={async () => {
+          if (!pendingDelete || !restaurant) return;
+          const target = pendingDelete;
+          if (target.kind === 'table') {
+            await deleteTable(restaurant.id, target.id);
+          } else if (target.kind === 'station') {
+            await deleteStation(restaurant.id, target.id);
+          } else if (target.kind === 'category') {
+            await deleteCategory(restaurant.id, target.id);
+          } else if (target.kind === 'product') {
+            await deleteProduct(restaurant.id, target.id);
+          } else if (target.kind === 'staff') {
+            await deleteStaffMember(restaurant.id, target.id);
+          }
+          setPendingDelete(null);
+          showNotice(`“${target.label}” o‘chirildi`);
+        }}
+      />
     </div>
   );
 }

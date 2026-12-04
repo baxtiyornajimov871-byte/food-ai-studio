@@ -388,7 +388,13 @@ export function subscribeOrderTicket(
 
 export async function updateRestaurantSettings(
   restaurantId: string,
-  updates: { name: string; restaurantType: string; address: string; isOpen: boolean },
+  updates: {
+    name: string;
+    restaurantType: string;
+    address: string;
+    isOpen: boolean;
+    deliveryFee?: number;
+  },
 ): Promise<void> {
   await apiFetch(`/api/restaurants/${encodeURIComponent(restaurantId)}/settings`, {
     method: 'PATCH',
@@ -622,11 +628,18 @@ export async function submitUnifiedOrder(params: {
   staff?: StaffMember | null;
   kassaStationId?: string;
 }): Promise<{ orderId: string; orderNumber: string }> {
-  const { restaurant, source, ...rest } = params;
+  const { restaurant, source, items, table, staff, ...rest } = params;
   const isStaffCreated = source === 'KASSA' || source === 'OFITSIANT';
   const endpoint = isStaffCreated
     ? `/api/restaurants/${encodeURIComponent(restaurant.id)}/orders`
     : '/api/public/orders';
+
+  const normalizedItems = items.map((entry) => ({
+    productId: entry.product.id,
+    qty: entry.qty,
+    modifiers: (entry.modifiers || []).map((m) => ({ id: m.id, name: m.name })),
+    ...(entry.note ? { note: entry.note } : {}),
+  }));
 
   const res = await apiFetch<{ orderId: string; orderNumber: string }>(endpoint, {
     method: 'POST',
@@ -634,6 +647,9 @@ export async function submitUnifiedOrder(params: {
       restaurantId: restaurant.id,
       source,
       ...rest,
+      ...(table ? { table: { id: table.id, number: table.number } } : {}),
+      ...(staff ? { staff: { id: staff.id, name: staff.name } } : {}),
+      items: normalizedItems,
     },
   });
   emitLocalSync(restaurant.id);

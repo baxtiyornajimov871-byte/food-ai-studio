@@ -86,6 +86,7 @@ export interface Restaurant {
   staffLimit: number;
   stationLimit: number;
   plan: string;
+  deliveryFee?: number;
   nextOrderSeq: number;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
@@ -312,6 +313,7 @@ export interface Order {
   paymentStatus: PaymentStatus;
   paidAmount: number;
   subtotal: number;
+  deliveryFee?: number;
   discountAmount: number;
   total: number;
   idempotencyKey: string;

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, LogOut, Plus, Shield, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BackButton } from '../components/BackButton';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PasswordLoginCard } from '../components/PasswordLoginCard';
 import {
   deleteAdminRecord,
@@ -48,6 +49,11 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
   const [adminSaveError, setAdminSaveError] = useState<string | null>(null);
 
   const [restLimitModal, setRestLimitModal] = useState<Restaurant | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<
+    | { kind: 'admin'; id: string; name: string }
+    | { kind: 'restaurant'; id: string; name: string }
+    | null
+  >(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -366,8 +372,10 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                         </button>
                         <button
                           type="button"
-                          onClick={() => deleteAdminRecord(a.id)}
-                          className="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700"
+                          onClick={() =>
+                            setConfirmDelete({ kind: 'admin', id: a.id, name: a.name })
+                          }
+                          className="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50"
                         >
                           O‘chirish
                         </button>
@@ -433,8 +441,10 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
                         </button>
                         <button
                           type="button"
-                          onClick={() => deleteRestaurantBySuperAdmin(r.id)}
-                          className="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700"
+                          onClick={() =>
+                            setConfirmDelete({ kind: 'restaurant', id: r.id, name: r.name })
+                          }
+                          className="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50"
                         >
                           O‘chirish
                         </button>
@@ -728,6 +738,35 @@ export function SuperAdminPage({ initialTab = 'overview' }: { initialTab?: strin
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        title={
+          confirmDelete?.kind === 'admin'
+            ? 'Administratorni o‘chirish'
+            : 'Restoranni butunlay o‘chirish'
+        }
+        description={
+          confirmDelete?.kind === 'admin'
+            ? `“${confirmDelete.name}” administratori o‘chiriladi va tizimga kira olmaydi. Bu amalni ortga qaytarib bo‘lmaydi.`
+            : confirmDelete
+              ? `“${confirmDelete.name}” restorani hamda unga bog‘liq barcha menyu, stollar, buyurtmalar va ombor ma’lumotlari butunlay o‘chiriladi.`
+              : ''
+        }
+        confirmLabel="Tasdiqlab o‘chirish"
+        busyLabel="O‘chirilmoqda..."
+        requireConfirmText={confirmDelete?.name}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={async () => {
+          if (!confirmDelete) return;
+          if (confirmDelete.kind === 'admin') {
+            await deleteAdminRecord(confirmDelete.id);
+          } else {
+            await deleteRestaurantBySuperAdmin(confirmDelete.id);
+          }
+          setConfirmDelete(null);
+        }}
+      />
     </div>
   );
 }
