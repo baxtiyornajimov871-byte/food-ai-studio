@@ -1,0 +1,1218 @@
+# FOOD — YAGONA RESTORAN BOSHQARUV VA ONLAYN BUYURTMA PLATFORMASI
+
+## 1. LOYIHANING ASOSIY MAQSADI
+
+FOOD — restoran, kafe, fast-food, burger, lavash, doner, pizza va boshqa ovqatlanish shoxobchalari uchun mo‘ljallangan yagona raqamli boshqaruv platformasi.
+
+Platformaning asosiy vazifasi — mijoz buyurtma berishidan tortib, buyurtmaning kassaga tushishi, oshxona yoki barga yuborilishi, tayyorlanishi, mijozga yetkazilishi va to‘lov yakunlanishigacha bo‘lgan barcha jarayonlarni bitta tizimda boshqarish.
+
+FOOD quyidagi imkoniyatlarni birlashtiradi:
+
+- Mijozlar uchun onlayn menyu.
+- QR-kod orqali stolga buyurtma berish.
+- Sayt havolasi orqali masofadan buyurtma berish.
+- Ofitsiant orqali buyurtma qabul qilish.
+- Kassa va to‘lovlarni boshqarish.
+- Oshxona va bar buyurtmalarini boshqarish.
+- Xodimlar va ish turkumlarini boshqarish.
+- Restoran stollari va QR-kodlarini boshqarish.
+- Mijozlar bazasi.
+- Mahsulotlar va menyuni boshqarish.
+- Restoran faoliyatini tahlil qilish.
+- Super Admin orqali bir nechta restoranlarni boshqarish.
+
+**Asosiy tamoyil: barcha buyurtmalar qayerdan kelishidan qat’i nazar, yagona tizimga tushishi va yagona tartibda boshqarilishi kerak.**
+
+---
+
+# 2. FOYDALANUVCHILAR VA TIZIMNING TUZILISHI
+
+FOOD platformasi bir nechta mustaqil foydalanuvchi darajasiga ega bo‘ladi.
+
+## 2.1. SUPER ADMIN
+
+Super Admin — butun FOOD platformasining boshqaruvchisi.
+
+U barcha restoranlarni bitta markazdan boshqaradi.
+
+Super Admin imkoniyatlari:
+
+1. Yangi restoran administratori yaratish.
+2. Mavjud restoranlarni ko‘rish.
+3. Restoranlarni tahrirlash.
+4. Restoranlarni vaqtincha bloklash yoki faollashtirish.
+5. Restoran ma’lumotlarini boshqarish.
+6. Har bir restoran uchun xodimlar limitini belgilash.
+7. Har bir restoran uchun ish turkumlari limitini belgilash.
+8. Restoranlarning tarif va obuna holatini boshqarish.
+9. Restoranlar faoliyatini kuzatish.
+10. Umumiy statistika va hisobotlarni ko‘rish.
+11. Platformadagi foydalanuvchilarni nazorat qilish.
+12. Tizimdagi muammolar va faoliyat tarixini ko‘rish.
+
+### Yangi restoran administratori yaratish
+
+Super Admin yangi admin yaratganda quyidagi ma’lumotlarni birgalikda sozlashi kerak:
+
+- Restoran nomi.
+- Restoran egasi yoki administratorining ismi.
+- Telefon raqami.
+- Login yoki elektron pochta.
+- Parol yoki xavfsiz kirish taklifi.
+- Restoran manzili.
+- Restoran turi.
+- Restoran holati.
+- Xodimlar soni limiti.
+- Ish turkumlari soni limiti.
+- Tarif yoki xizmat muddati.
+- Qo‘shimcha imkoniyatlar.
+
+Masalan:
+
+Restoran: FOOD Burger
+
+Xodimlar limiti: 20 ta
+
+Ish turkumlari limiti: 8 ta
+
+Restoran administratori shu belgilangan limit doirasida o‘z restoranini boshqaradi.
+
+Limitlar Super Admin tomonidan o‘zgartirilishi mumkin.
+
+## 2.2. RESTORAN ADMINISTRATORI
+
+Har bir restoran o‘zining alohida boshqaruv paneliga ega bo‘ladi.
+
+Restoran administratori faqat o‘z restoraniga tegishli ma’lumotlarni ko‘radi va boshqaradi.
+
+U quyidagilarni amalga oshiradi:
+
+- Restoran ma’lumotlarini sozlash.
+- Menyu va mahsulotlarni boshqarish.
+- Menyu turkumlarini yaratish.
+- Narxlarni belgilash.
+- Mahsulot rasmlarini yuklash.
+- Mahsulot mavjudligini boshqarish.
+- Stollar qo‘shish.
+- Har bir stol uchun QR-kod yaratish.
+- Xodimlar qo‘shish.
+- Xodimlarga ish turkumlarini biriktirish.
+- Buyurtmalarni kuzatish.
+- Oshxona va bar jarayonlarini nazorat qilish.
+- Mijozlarni ko‘rish.
+- Savdo hisobotlarini olish.
+- Ish jarayonini nazorat qilish.
+
+---
+
+# 3. RESTORAN ADMIN PANELI
+
+Restoran administratorining boshqaruv paneli quyidagi bo‘limlardan tashkil topadi.
+
+## 3.1. Umumiy boshqaruv — Dashboard
+
+Bu bo‘limda restoran holati umumiy ko‘rinishda aks etadi.
+
+Ko‘rsatkichlar:
+
+- Bugungi buyurtmalar.
+- Bugungi savdo.
+- Joriy faol buyurtmalar.
+- Tayyorlanayotgan buyurtmalar.
+- Tayyor buyurtmalar.
+- Yakunlangan buyurtmalar.
+- Bekor qilingan buyurtmalar.
+- Jami mijozlar.
+- Faol stollar.
+- Bo‘sh stollar.
+- Band stollar.
+- Xodimlar soni.
+
+Qo‘shimcha:
+
+- Kunlik savdo grafigi.
+- Haftalik savdo grafigi.
+- Oylik savdo grafigi.
+- Eng ko‘p sotilgan mahsulotlar.
+- Eng faol ish turkumlari.
+- Oxirgi buyurtmalar.
+- Oxirgi tizim hodisalari.
+
+Dashboard ma’lumotlari real buyurtmalar va savdo yozuvlaridan olinishi kerak.
+
+## 3.2. Ish turkumlari
+
+Ish turkumlari — restorandagi ish jarayonlarini bildiradi.
+
+Masalan:
+
+- Kassa.
+- Razdasha.
+- Oshxona.
+- Bar.
+- Gril.
+- Pizza.
+- Qadoqlash.
+- Yetkazib berish.
+
+**Muhim:** Ish turkumlari va xodimlar bir xil narsa emas.
+
+Ish turkumlari alohida yaratiladi va boshqariladi. Xodim qo‘shish jarayonida esa unga qaysi ish turkumida ishlashi belgilanadi.
+
+Kassa va Razdasha yangi restoranlarda avtomatik mavjud bo‘lishi kerak.
+
+Qolgan ish turkumlari administrator tomonidan kerakligiga qarab qo‘shiladi.
+
+Har bir ish turkumida:
+
+- Nomi.
+- Tavsifi.
+- Faollik holati.
+- Buyurtmalarni qabul qilish imkoniyati.
+- Tegishli mahsulotlar.
+- Biriktirilgan xodimlar.
+
+bo‘ladi.
+
+## 3.3. Menyu turkumlari
+
+Administrator mahsulotlarni turkumlarga ajratadi.
+
+Masalan:
+
+- Burgerlar.
+- Lavashlar.
+- Pizzalar.
+- Donerlar.
+- Ichimliklar.
+- Salatlar.
+- Garnirlar.
+- Shirinliklar.
+
+Har bir turkum:
+
+- Nomi.
+- Rasm yoki belgi.
+- Tartib raqami.
+- Faollik holati.
+
+bilan boshqariladi.
+
+## 3.4. Menyu va mahsulotlar
+
+Har bir mahsulot uchun quyidagi ma’lumotlar bo‘ladi:
+
+- Mahsulot nomi.
+- Mahsulot rasmi.
+- Tavsifi.
+- Narxi.
+- Chegirmali narxi.
+- Menyu turkumi.
+- Tayyorlashga ketadigan taxminiy vaqt.
+- Qaysi ish turkumida tayyorlanishi.
+- Mavjud yoki mavjud emasligi.
+- Mahsulotning faollik holati.
+- Qo‘shimcha tanlovlar.
+
+Masalan, burger uchun:
+
+- Oddiy burger.
+- Pishloqli burger.
+- Ikki qavatli burger.
+- Qo‘shimcha pishloq.
+- Qo‘shimcha sous.
+- Ichimlik bilan to‘plam.
+
+Mahsulot vaqtincha tugab qolsa, administrator uni menyuda mavjud emas deb belgilashi mumkin.
+
+Shunda mijoz buyurtma bera olmaydi.
+
+## 3.5. Xodimlar
+
+Administrator xodimlarni qo‘shadi va boshqaradi.
+
+Xodim ma’lumotlari:
+
+- Ismi va familiyasi.
+- Telefon raqami.
+- Login.
+- Parol yoki kirish ma’lumotlari.
+- Lavozimi.
+- Ish turkumi.
+- Faollik holati.
+
+Xodim qo‘shish vaqtida qaysi ish turkumida ishlashi tanlanadi.
+
+Masalan:
+
+Ali — Oshxona.
+
+Vali — Bar.
+
+Sardor — Kassa.
+
+Jasur — Razdasha.
+
+Bitta xodimga zarur bo‘lsa bir nechta ish turkumi biriktirish imkoniyati ham bo‘lishi kerak.
+
+Xodimni:
+
+- Qo‘shish.
+- Tahrirlash.
+- Faolsizlantirish.
+- Qayta faollashtirish.
+- Kirish huquqlarini o‘zgartirish.
+
+mumkin bo‘ladi.
+
+## 3.6. Stollar va QR-kodlar
+
+Restoranda mavjud stollar administrator tomonidan qo‘shiladi.
+
+Masalan:
+
+1-stol
+
+2-stol
+
+3-stol
+
+4-stol
+
+Har bir stol uchun alohida QR-kod yaratiladi.
+
+QR-kod ichida shu stolga tegishli maxsus identifikator yoki xavfsiz havola bo‘ladi.
+
+Mijoz QR-kodni skanerlaganda:
+
+1. FOOD mijozlar menyusi ochiladi.
+2. Stol raqami avtomatik aniqlanadi.
+3. Mijoz mahsulotlarni tanlaydi.
+4. Mahsulotlarni savatga qo‘shadi.
+5. Buyurtmani tasdiqlaydi.
+6. Buyurtma aynan shu stolga biriktiriladi.
+7. Buyurtma kassaga kelib tushadi.
+8. Buyurtma kerakli oshxona yoki bar bo‘limiga yuboriladi.
+
+Mijoz stol raqamini qo‘lda kiritishga majbur bo‘lmasligi kerak.
+
+Stol QR-kodini oddiy onlayn menyu bilan aralashtirmaslik kerak.
+
+Oddiy onlayn menyuda mijoz stol raqamini kiritishi mumkin, lekin stol QR-kodi orqali kirganda stol avtomatik aniqlanishi shart.
+
+Administrator quyidagilarni bajara oladi:
+
+- Stol qo‘shish.
+- Stol raqamini o‘zgartirish.
+- Stolni tahrirlash.
+- Stolni vaqtincha yopish.
+- Stolni o‘chirish.
+- QR-kodni ko‘rish.
+- QR-kodni yuklab olish.
+- QR-kodni chop etish.
+
+QR-kodlar alohida-alohida ham, barcha stollar uchun umumiy chop etish varaqasi ko‘rinishida ham tayyorlanishi maqsadga muvofiq.
+
+## 3.7. Mijozlar
+
+Mijozlar bo‘limida restoran mijozlari haqidagi ma’lumotlar saqlanadi.
+
+Ko‘rsatiladigan ma’lumotlar:
+
+- Mijoz ismi.
+- Telefon raqami.
+- Buyurtmalar soni.
+- Jami xarid summasi.
+- Oxirgi buyurtma sanasi.
+- Mijozning buyurtmalar tarixi.
+
+Mijozlar bo‘yicha qidiruv va filtrlash bo‘lishi kerak.
+
+Keyinchalik doimiy mijozlar uchun bonuslar, chegirmalar va sodiqlik tizimi qo‘shilishi mumkin.
+
+---
+
+# 4. MIJOZLAR UCHUN SAYT — ONLAYN MENYU
+
+Mijozlar FOOD platformasining eng muhim foydalanuvchilaridan hisoblanadi.
+
+Mijoz saytga kirganda murakkab boshqaruv panelini emas, chiroyli, sodda va tez ishlaydigan ovqat buyurtma qilish sahifasini ko‘rishi kerak.
+
+## 4.1. Dizayn yo‘nalishi
+
+Mijozlar sahifasining asosiy dizayn yo‘nalishi:
+
+- Krem rangli fon.
+- To‘q yashil asosiy ranglar.
+- Oq yoki och rangli mahsulot kartalari.
+- Chiroyli mahsulot rasmlari.
+- Yirik va o‘qilishi oson matnlar.
+- Yumaloq burchakli kartalar.
+- Soddalashtirilgan navigatsiya.
+- Qulay savat.
+- Telefon ekraniga moslashuvchan dizayn.
+
+Dizayn zamonaviy restoran buyurtma platformalariga o‘xshash, lekin FOOD brendining o‘ziga xos ko‘rinishiga ega bo‘lishi kerak.
+
+## 4.2. Bosh sahifa
+
+Mijoz sahifasida quyidagi qismlar bo‘ladi:
+
+1. FOOD logotipi.
+2. Restoran nomi.
+3. Restoran holati — ochiq yoki yopiq.
+4. Yetkazib berish yoki olib ketish haqida ma’lumot.
+5. Asosiy reklama banneri.
+6. “Bugun nima tanovul qilamiz?” sarlavhasi.
+7. Menyu turkumlari.
+8. Mashhur mahsulotlar.
+9. Barcha mahsulotlar.
+10. Savat.
+11. Buyurtmani tasdiqlash qismi.
+
+Bosh sahifadagi matnlar tushunarli va o‘zbek tilida bo‘lishi kerak.
+
+## 4.3. Mahsulot kartalari
+
+Har bir mahsulot kartasida:
+
+- Mahsulot rasmi.
+- Mahsulot nomi.
+- Qisqacha tavsif.
+- Narxi.
+- Chegirma bo‘lsa eski va yangi narxi.
+- Savatga qo‘shish tugmasi.
+
+bo‘ladi.
+
+Mahsulot kartasi mijozga mahsulotni tez tanlash imkonini berishi kerak.
+
+## 4.4. Mahsulot tafsilotlari
+
+Mahsulot ustiga bosilganda batafsil oynasi ochiladi.
+
+Unda:
+
+- Katta mahsulot rasmi.
+- To‘liq tavsif.
+- Narx.
+- Miqdorni tanlash.
+- Qo‘shimcha ingredientlar.
+- Souslar.
+- Ichimliklar.
+- Maxsus izoh.
+
+bo‘lishi mumkin.
+
+Mijoz tanlovni tugatib, mahsulotni savatga qo‘shadi.
+
+## 4.5. Savat
+
+Savatda mijoz tanlagan mahsulotlar ko‘rinadi.
+
+Har bir mahsulot uchun:
+
+- Nomi.
+- Narxi.
+- Miqdori.
+- Umumiy qiymati.
+- Miqdorni oshirish.
+- Miqdorni kamaytirish.
+- O‘chirish.
+
+imkoniyati bo‘ladi.
+
+Savatning pastki qismida:
+
+- Mahsulotlar jami.
+- Chegirma.
+- Yetkazib berish narxi.
+- Yakuniy summa.
+
+ko‘rsatiladi.
+
+## 4.6. Buyurtmani rasmiylashtirish
+
+Mijoz buyurtma berayotganda:
+
+- Ismi.
+- Telefon raqami.
+- Buyurtma turi.
+- Yetkazib berish manzili, agar kerak bo‘lsa.
+- Stol raqami, agar oddiy menyudan stol buyurtmasi berilayotgan bo‘lsa.
+- Izoh.
+- To‘lov usuli.
+
+kabi ma’lumotlarni kiritishi mumkin.
+
+Buyurtma tasdiqlanishidan oldin yakuniy summa ko‘rsatiladi.
+
+Mijoz buyurtmani yuboradi va tizim unga buyurtma raqamini beradi.
+
+---
+
+# 5. BUYURTMA BERISHNING UCHTA ASOSIY YO‘LI
+
+FOOD tizimida buyurtma uchta asosiy manbadan kelishi kerak.
+
+## 5.1. Ofitsiant orqali buyurtma
+
+Mijoz restoranga keladi.
+
+Ofitsiant mijozning buyurtmasini qabul qiladi va tizimga kiritadi.
+
+Buyurtma manbasi: OFITSIANT.
+
+Agar buyurtma ma’lum stolga tegishli bo‘lsa, shu stolga biriktiriladi.
+
+Buyurtma kassada ko‘rinadi va tegishli ish turkumlariga yuboriladi.
+
+## 5.2. Onlayn havola orqali buyurtma
+
+Mijoz restoran saytiga yoki uning onlayn menyu havolasiga kiradi.
+
+Mahsulotlarni tanlaydi va buyurtma yuboradi.
+
+Buyurtma manbasi: ONLAYN.
+
+Buyurtma kassaga tushadi.
+
+Yetkazib berish yoki olib ketish turi bo‘yicha keyingi jarayon belgilanadi.
+
+## 5.3. QR-kod orqali buyurtma
+
+Mijoz stol ustidagi QR-kodni skanerlaydi.
+
+Menyu ochiladi va stol raqami avtomatik aniqlanadi.
+
+Mijoz buyurtmani tasdiqlaydi.
+
+Buyurtma manbasi: QR.
+
+Buyurtma tegishli stolga avtomatik biriktiriladi.
+
+Buyurtma kassada ko‘rinadi.
+
+Shundan keyin mahsulotlar tegishli oshxona yoki bar bo‘limiga yuboriladi.
+
+**Uchta manbadan kelgan buyurtmalar ham yagona buyurtmalar tizimida boshqariladi.**
+
+Buyurtma qayerdan kelganini administrator va xodimlar ko‘ra olishi shart.
+
+---
+
+# 6. KASSA — BUYURTMALARNING MARKAZI
+
+Kassa barcha buyurtmalar birlashadigan asosiy markaz bo‘ladi.
+
+Kassaga quyidagi manbalardan buyurtmalar keladi:
+
+- Ofitsiant.
+- Onlayn havola.
+- QR-kod.
+
+Kassada quyidagilar ko‘rsatiladi:
+
+- Buyurtma raqami.
+- Buyurtma vaqti.
+- Buyurtma manbasi.
+- Stol raqami.
+- Mijoz ma’lumotlari.
+- Mahsulotlar.
+- Mahsulotlar miqdori.
+- Umumiy summa.
+- To‘lov holati.
+- Buyurtma holati.
+
+Kassa xodimi buyurtmani ko‘rib, tegishli ish jarayoniga yuboradi.
+
+Buyurtma holatlari:
+
+1. Yangi.
+2. Qabul qilindi.
+3. Tayyorlanmoqda.
+4. Tayyor.
+5. Mijozga topshirildi.
+6. Yakunlandi.
+7. Bekor qilindi.
+
+Buyurtma holati o‘zgarganda bu ma’lumot boshqa tegishli ekranlarda ham yangilanishi kerak.
+
+Kassa buyurtmani tasdiqlash, to‘lovni qayd etish, bekor qilish va zarur bo‘lsa qayta ishlash imkoniyatiga ega bo‘ladi.
+
+To‘lov usullari:
+
+- Naqd pul.
+- Bank kartasi.
+- Onlayn to‘lov.
+- Boshqa administrator sozlagan to‘lov turlari.
+
+To‘lov holatlari:
+
+- To‘lanmagan.
+- Qisman to‘langan.
+- To‘langan.
+- Qaytarilgan.
+
+To‘lovni qaytarish va bekor qilish huquqlari xodim ruxsatlariga bog‘liq bo‘lishi kerak.
+
+---
+
+# 7. OSHXONA, BAR VA BOSHQA ISH TURKUMLARI
+
+Kassadan yuborilgan buyurtma mahsulot qaysi ish turkumida tayyorlanishiga qarab ajratiladi.
+
+Masalan, bitta buyurtmada:
+
+- Burger.
+- Lavash.
+- Cola.
+- Kartoshka fri.
+
+bo‘lsa:
+
+- Burger va lavash oshxonaga.
+- Cola barga.
+- Kartoshka fri tegishli oshxona bo‘limiga.
+
+yuboriladi.
+
+Bu yerda muhim jihat — bitta buyurtma ichidagi mahsulotlar alohida ish turkumlariga ajratilishi, lekin mijoz buyurtmasi yagona buyurtma sifatida saqlanishidir.
+
+## 7.1. Oshxona ekrani
+
+Oshxona xodimlari faqat o‘zlariga tegishli mahsulotlarni ko‘rishi kerak.
+
+Ko‘rsatiladi:
+
+- Buyurtma raqami.
+- Buyurtma vaqti.
+- Mahsulot nomi.
+- Miqdori.
+- Maxsus izoh.
+- Stol raqami.
+- Buyurtma manbasi.
+- Tayyorlash holati.
+
+Oshxona xodimi buyurtmani:
+
+- Yangi.
+- Tayyorlanmoqda.
+- Tayyor.
+
+holatlariga o‘tkazadi.
+
+## 7.2. Bar ekrani
+
+Bar xodimlari ichimliklar va bar mahsulotlarini ko‘radi.
+
+Buyurtmalar oshxonadan mustaqil ravishda bajariladi.
+
+## 7.3. Razdasha ekrani
+
+Razdasha — tayyor mahsulotlarni yig‘ish va topshirish jarayonini boshqaradigan bo‘lim.
+
+Bu ekranda bir buyurtmaning barcha qismlari tayyor bo‘lgan-bo‘lmaganini ko‘rish mumkin bo‘ladi.
+
+Masalan:
+
+- Oshxona tayyor.
+- Bar tayyor.
+- Buyurtma to‘liq tayyor.
+
+Barcha mahsulotlar tayyor bo‘lgandan keyingina buyurtma to‘liq tayyor deb belgilanadi.
+
+Shundan so‘ng mijozga yoki ofitsiantga topshiriladi.
+
+---
+
+# 8. OFITSIANTLAR ISH EKRANI
+
+Ofitsiantlar tizimga alohida hisob orqali kiradi.
+
+Ular:
+
+- Stollarni ko‘radi.
+- Bo‘sh va band stollarni ajratadi.
+- Stolga buyurtma biriktiradi.
+- Menyudan mahsulot tanlaydi.
+- Buyurtma kiritadi.
+- Mijoz buyurtmasini kassaga yuboradi.
+- Buyurtma holatini kuzatadi.
+- Tayyor buyurtmani ko‘radi.
+
+Ofitsiant boshqa restoran ma’lumotlarini ko‘ra olmasligi kerak.
+
+Agar mijoz QR orqali buyurtma bergan bo‘lsa, ofitsiant ham shu buyurtmani tegishli stol bo‘yicha ko‘ra olishi kerak.
+
+---
+
+# 9. STOLLAR VA RESTORAN ZALI
+
+Stollarni boshqarish alohida ekran bo‘ladi.
+
+Stollar quyidagi holatlarda ko‘rsatiladi:
+
+- Bo‘sh.
+- Band.
+- Buyurtma mavjud.
+- Buyurtma tayyorlanmoqda.
+- Hisob kutilmoqda.
+- Yopilgan.
+
+Har bir stolga tegishli buyurtmalar ko‘rinadi.
+
+Stolning hisobini yopish, buyurtmalarni ko‘rish va to‘lov holatini nazorat qilish mumkin bo‘ladi.
+
+Stol QR-kodi stolni aniqlash uchun ishlaydi.
+
+Bir stolga bir nechta buyurtma berilganida ular stol bilan bog‘langan holda saqlanishi kerak.
+
+Stol bo‘shatilganda avvalgi buyurtmalar tarixi yo‘qolmasligi shart.
+
+---
+
+# 10. BUYURTMA HOLATLARI VA YAGONA ISH JARAYONI
+
+FOOD platformasining eng muhim qismi — barcha bo‘limlar o‘rtasida buyurtmalarni to‘g‘ri sinxronlashtirish.
+
+Buyurtmaning umumiy yo‘li:
+
+1. Mijoz buyurtma beradi.
+2. Buyurtma yagona bazaga yoziladi.
+3. Buyurtma kassada ko‘rinadi.
+4. Buyurtma mahsulotlar bo‘yicha ish turkumlariga ajratiladi.
+5. Oshxona va bar o‘z mahsulotlarini tayyorlaydi.
+6. Har bir bo‘lim tayyorlik holatini belgilaydi.
+7. Razdasha umumiy tayyorlikni ko‘radi.
+8. Buyurtma mijozga topshiriladi.
+9. To‘lov yakunlanadi.
+10. Buyurtma tarixda saqlanadi.
+
+Buyurtma holati o‘zgarganda boshqa ekranlar ham yangilanadi.
+
+Masalan, oshxona mahsulotni tayyor deb belgilasa, bu kassa va razdasha ekranlarida ham aks etishi kerak.
+
+Buyurtma manbasi va stol ma’lumotlari butun jarayon davomida saqlanishi shart.
+
+---
+
+# 11. YETKAZIB BERISH VA OLIB KETISH
+
+FOOD faqat restoranda stol orqali buyurtma berish bilan cheklanmasligi kerak.
+
+Mijoz quyidagilarni tanlay olishi kerak:
+
+- Restoranda ovqatlanish.
+- O‘zi olib ketish.
+- Yetkazib berish.
+
+Yetkazib berish uchun:
+
+- Mijoz ismi.
+- Telefon raqami.
+- Manzil.
+- Mo‘ljal.
+- Buyurtma izohi.
+- Yetkazib berish narxi.
+
+kiritiladi.
+
+Keyinchalik kuryerlar uchun alohida ekran yaratish mumkin.
+
+Kuryer buyurtmani qabul qiladi, olib ketadi va yetkazib berilganini belgilaydi.
+
+---
+
+# 12. HISOBOTLAR VA MOLIYAVIY NAZORAT
+
+Restoran administratori faoliyatni raqamlar orqali nazorat qila olishi kerak.
+
+Hisobotlar:
+
+- Kunlik savdo.
+- Haftalik savdo.
+- Oylik savdo.
+- Mahsulotlar bo‘yicha savdo.
+- Turkumlar bo‘yicha savdo.
+- Buyurtmalar soni.
+- O‘rtacha buyurtma qiymati.
+- Naqd va karta to‘lovlari.
+- Bekor qilingan buyurtmalar.
+- Chegirmalar.
+- Qaytarilgan to‘lovlar.
+
+Hisobotlarda vaqt oralig‘i bo‘yicha filtrlash bo‘ladi.
+
+Hisobotlarni Excel yoki PDF shaklida yuklab olish imkoniyati ham qo‘shilishi maqsadga muvofiq.
+
+---
+
+# 13. OMBOR VA MAHSULOTLAR HISOBI
+
+Bu bo‘lim platformaning kengaytirilgan imkoniyati sifatida kiritilishi kerak.
+
+Restoran foydalanadigan xomashyo va mahsulotlar hisobga olinadi.
+
+Masalan:
+
+- Go‘sht.
+- Non.
+- Pishloq.
+- Sabzavot.
+- Sous.
+- Ichimliklar.
+- Qadoqlash mahsulotlari.
+
+Har bir mahsulot uchun:
+
+- Nomi.
+- O‘lchov birligi.
+- Boshlang‘ich miqdor.
+- Kirim.
+- Chiqim.
+- Qoldiq.
+- Minimal qoldiq.
+
+saqlanadi.
+
+Keyinchalik taom retseptlari bilan bog‘lash mumkin.
+
+Masalan, bitta burger tayyorlanganda ombordan tegishli miqdorda non, go‘sht va pishloq avtomatik ayiriladi.
+
+Ombor hisobi savdo va xarajatlarni aniqroq nazorat qilishga yordam beradi.
+
+---
+
+# 14. CHEGIRMALAR VA SODIQLIK TIZIMI
+
+Keyingi bosqichda quyidagi funksiyalar qo‘shiladi:
+
+- Mahsulot chegirmasi.
+- Turkum chegirmasi.
+- Promo-kod.
+- Maxsus takliflar.
+- Komplekt menyular.
+- Bonus ballari.
+- Doimiy mijozlar uchun chegirmalar.
+- Tug‘ilgan kun takliflari.
+
+Chegirmalar yakuniy summa hisobida to‘g‘ri aks etishi kerak.
+
+---
+
+# 15. BILDIRISHNOMALAR
+
+Tizimda muhim hodisalar bo‘yicha bildirishnomalar bo‘lishi kerak.
+
+Masalan:
+
+- Yangi buyurtma keldi.
+- Buyurtma qabul qilindi.
+- Oshxona buyurtmani boshladi.
+- Bar buyurtmani tayyorladi.
+- Buyurtma to‘liq tayyor.
+- Buyurtma bekor qilindi.
+- To‘lov amalga oshirildi.
+
+Bildirishnomalar tegishli xodim yoki bo‘limga ko‘rsatiladi.
+
+Ovozli signal, vizual bildirishnoma va brauzer bildirishnomalari keyinchalik qo‘shilishi mumkin.
+
+---
+
+# 16. XAVFSIZLIK VA HUQUQLAR
+
+Har bir foydalanuvchi o‘z vazifasiga mos huquqlarga ega bo‘lishi shart.
+
+Masalan:
+
+Super Admin — barcha restoranlar.
+
+Restoran administratori — faqat o‘z restorani.
+
+Kassir — kassa vazifalari.
+
+Oshxona xodimi — oshxona buyurtmalari.
+
+Bar xodimi — bar buyurtmalari.
+
+Ofitsiant — stollar va buyurtmalar.
+
+Razdasha — tayyor buyurtmalar.
+
+Mijoz — faqat o‘z buyurtmasi va mijozlar sahifasi.
+
+Muhim xavfsizlik talablari:
+
+- Parollar xavfsiz saqlanishi.
+- Har bir restoran ma’lumotlari alohida himoyalanishi.
+- Boshqa restoran ma’lumotlariga kirish taqiqlanishi.
+- Har bir amalning foydalanuvchisi qayd etilishi.
+- Muhim o‘zgarishlar tarixi saqlanishi.
+- QR havolalarini soxtalashtirishdan himoya.
+- Buyurtma ikki marta yuborilishining oldini olish.
+- Ruxsatsiz to‘lov yoki buyurtma o‘zgarishlariga yo‘l qo‘ymaslik.
+- Ma’lumotlar bazasining zaxira nusxalarini yaratish.
+
+---
+
+# 17. SAYTNING UMUMIY SAHIFALARI
+
+FOOD quyidagi ekran va sahifalarga ega bo‘lishi kerak.
+
+## Mijozlar uchun
+
+1. Restoran bosh sahifasi.
+2. Onlayn menyu.
+3. Mahsulot tafsilotlari.
+4. Savat.
+5. Buyurtmani rasmiylashtirish.
+6. Buyurtma holatini kuzatish.
+7. Buyurtma tarixi yoki mijoz profili.
+8. QR orqali stol menyusi.
+
+## Restoran xodimlari uchun
+
+9. Kirish sahifasi.
+10. Kassa.
+11. Oshxona.
+12. Bar.
+13. Razdasha.
+14. Ofitsiant.
+15. Stollar.
+16. Buyurtmalar.
+17. Mijozlar.
+
+## Restoran administratori uchun
+
+18. Dashboard.
+19. Ish turkumlari.
+20. Menyu turkumlari.
+21. Mahsulotlar.
+22. Xodimlar.
+23. Stollar va QR-kodlar.
+24. Hisobotlar.
+25. Sozlamalar.
+26. To‘lovlar.
+27. Ombor.
+28. Chegirmalar.
+
+## Super Admin uchun
+
+29. Super Admin dashboard.
+30. Restoranlar.
+31. Adminlar.
+32. Tariflar va limitlar.
+33. Platforma statistikasi.
+34. Foydalanuvchilar.
+35. Tizim nazorati.
+36. Audit tarixi.
+
+Bu ro‘yxat barcha funksiyalarni bitta ekranga tiqishtirish uchun emas. Har bir foydalanuvchi o‘ziga tegishli alohida interfeysga ega bo‘lishi kerak.
+
+---
+
+# 18. TEXNIK ISHLASH TAMOYILI
+
+FOOD platformasi barcha qurilmalarda bir xil ma’lumot bilan ishlashi kerak.
+
+Masalan:
+
+Mijoz QR orqali buyurtma beradi.
+
+Buyurtma bazaga yoziladi.
+
+Kassir kompyuterida buyurtma paydo bo‘ladi.
+
+Oshxona planshetida tegishli mahsulotlar ko‘rinadi.
+
+Bar ekranida ichimliklar ko‘rinadi.
+
+Razdasha tayyorlikni kuzatadi.
+
+Administrator esa barcha jarayonlarni o‘z panelidan ko‘radi.
+
+Buning uchun yagona markaziy ma’lumotlar bazasi va real vaqtga yaqin sinxronizatsiya kerak.
+
+Faqat brauzerning localStorage xotirasiga tayanish mumkin emas. Chunki boshqa qurilmadagi kassa va oshxona bilan ma’lumot almashinuvi kafolatlanmaydi.
+
+Har bir buyurtma yagona identifikatorga ega bo‘lishi kerak.
+
+Har bir restoran ma’lumotlari restoran identifikatori bilan bog‘lanadi.
+
+Buyurtmalar, mahsulotlar, stollar, xodimlar, to‘lovlar va ish turkumlari o‘zaro to‘g‘ri bog‘langan bo‘lishi kerak.
+
+---
+
+# 19. HOZIRGACHA QILINGAN ISHLAR
+
+Quyidagilar oldingi suhbatlarda FOOD loyihasida mavjudligi, qo‘shilgani yoki ustida ishlangani qayd etilgan.
+
+1. FOOD nomli alohida loyiha mavjud.
+2. GitHub repository mavjud.
+3. Vercel orqali ochiladigan sayt manzili mavjud.
+4. Mijozlar uchun onlayn menyu interfeysi yaratilgan.
+5. Menyu turkumlari va mahsulotlarni ko‘rsatish qismlari mavjud.
+6. Savat va buyurtma berish interfeysi ustida ishlangan.
+7. QR orqali stol buyurtmasi mexanizmi ustida ishlangan.
+8. Stol raqamini QR havolasi orqali aniqlash funksiyasi qo‘shilgani qayd etilgan.
+9. QR orqali kelgan buyurtmaning manbasini ajratish talabi ishlab chiqilgan.
+10. Stol qo‘shish va QR yaratish imkoniyati ustida ishlangan.
+11. Stol raqami validatsiyasi bo‘yicha tuzatish kiritilgani qayd etilgan.
+12. Restoran boshqaruv paneli mavjud.
+13. Ish turkumlari bo‘limi mavjud.
+14. Menyu va mahsulotlar bo‘limi mavjud.
+15. Xodimlar bo‘limi mavjud.
+16. Kassa va Razdasha ish turkumlarini avtomatik yaratish talabi kiritilgan.
+17. Xodim qo‘shishda ish turkumini tanlash talabi belgilangan.
+18. Mijozlar bo‘limini qo‘shish talabi kiritilgan.
+19. Kassa va menyu o‘rtasidagi bog‘lanish talabi belgilangan.
+20. Super Admin yangi administrator yaratishda restoran va limitlarni birgalikda belgilashi talabi ishlab chiqilgan.
+21. Mijozlar sahifasi uchun krem fon, to‘q yashil rang va mahsulot kartalari asosidagi dizayn yo‘nalishi tanlangan.
+
+**Bu ro‘yxat kodning har bir bandi bugun ishlayotganini tasdiqlamaydi.** U oldingi ishlar va qarorlar tarixini bildiradi.
+
+---
+
+# 20. HOZIRGI HOLATDA ENG MUHIM TEKSHIRILISHI KERAK BO‘LGAN ISHLAR
+
+Quyidagilarni haqiqiy ishlash sinovidan o‘tkazish kerak:
+
+1. QR-kod skanerlanganda to‘g‘ri restoran ochiladimi?
+2. QR-kod orqali stol raqami avtomatik aniqlanadimi?
+3. QR orqali buyurtma berilganda buyurtma bazaga yoziladimi?
+4. Buyurtma boshqa qurilmadagi kassaga tushadimi?
+5. Buyurtma manbasi QR, ONLAYN yoki OFITSIANT sifatida ko‘rinadimi?
+6. Kassa buyurtmani qabul qila oladimi?
+7. Kassa buyurtmani oshxona va barga to‘g‘ri ajratadimi?
+8. Oshxona va bar holatlari alohida yangilanadimi?
+9. Razdasha barcha mahsulotlar tayyorligini ko‘radimi?
+10. Buyurtma yakunlanganda tarixda saqlanadimi?
+11. Kassa menyudagi haqiqiy mahsulotlar va narxlar bilan ishlaydimi?
+12. Xodimga biriktirilgan ish turkumigina ko‘rinadimi?
+13. Yangi restoran ochilganda Kassa va Razdasha avtomatik yaratiladimi?
+14. Super Admin belgilagan limitlar amalda ishlaydimi?
+15. Mijozlar bo‘limi buyurtmalardan ma’lumot oladimi?
+16. Bir restoranning ma’lumotlari boshqa restoranga ko‘rinmaydimi?
+17. Sayt telefon, planshet va kompyuterda to‘g‘ri ishlaydimi?
+18. Sahifa yangilanganda buyurtmalar yo‘qolib ketmaydimi?
+19. Bir buyurtma ikki marta yaratilmaydimi?
+20. QR-kod noto‘g‘ri yoki o‘chirilgan stolga tegishli bo‘lsa, tushunarli xabar chiqadimi?
+
+---
+
+# 21. HALI BAJARILISHI KERAK BO‘LGAN ASOSIY ISHLAR
+
+Quyidagi ishlar loyihaning to‘liq ishlaydigan platformaga aylanishi uchun bajarilishi kerak.
+
+## 1-bosqich — mavjud kodni to‘liq tekshirish
+
+- GitHub repository tuzilishini o‘rganish.
+- Barcha HTML, CSS va JavaScript fayllarini tekshirish.
+- Backend API manzillarini tekshirish.
+- Ma’lumotlar bazasini aniqlash.
+- Supabase yoki boshqa backend integratsiyasini tekshirish.
+- Barcha sahifalar va menyularni ro‘yxatga olish.
+- Ishlaydigan va ishlamaydigan funksiyalarni ajratish.
+- Takrorlangan kodlarni aniqlash.
+- Xatolarni ro‘yxatga olish.
+
+## 2-bosqich — ma’lumotlar bazasi va backend
+
+- Restoranlar jadvali.
+- Administratorlar jadvali.
+- Xodimlar jadvali.
+- Ish turkumlari jadvali.
+- Menyu turkumlari jadvali.
+- Mahsulotlar jadvali.
+- Stollar jadvali.
+- QR-kod identifikatorlari.
+- Buyurtmalar jadvali.
+- Buyurtma mahsulotlari jadvali.
+- To‘lovlar jadvali.
+- Mijozlar jadvali.
+- Buyurtma holatlari tarixi.
+- Xodimlar faoliyati tarixi.
+
+Barcha jadvallar o‘zaro to‘g‘ri bog‘lanishi kerak.
+
+## 3-bosqich — QR va buyurtma tizimini yakunlash
+
+- Har bir stolga alohida QR.
+- QR orqali restoran va stolni aniqlash.
+- QR buyurtmasini bazaga yozish.
+- Buyurtma manbasini saqlash.
+- Kassaga real vaqtda yetkazish.
+- Bir xil buyurtma takrorlanishidan himoya.
+- Noto‘g‘ri QR holatini boshqarish.
+
+## 4-bosqich — kassa va ish turkumlari
+
+- Kassa buyurtmalarini birlashtirish.
+- Mahsulotlarni ish turkumiga ajratish.
+- Oshxona ekrani.
+- Bar ekrani.
+- Razdasha ekrani.
+- Ofitsiant ekrani.
+- Buyurtma holatlarini sinxronlashtirish.
+
+## 5-bosqich — restoran boshqaruvi
+
+- Menyu boshqaruvi.
+- Mahsulot boshqaruvi.
+- Xodimlar boshqaruvi.
+- Ish turkumlari boshqaruvi.
+- Stollar boshqaruvi.
+- Mijozlar boshqaruvi.
+- Hisobotlar.
+
+## 6-bosqich — Super Admin
+
+- Restoranlar boshqaruvi.
+- Administrator yaratish.
+- Limitlar.
+- Tariflar.
+- Restoranlarni bloklash va faollashtirish.
+- Platforma statistikasi.
+- Xavfsizlik va audit.
+
+## 7-bosqich — qo‘shimcha imkoniyatlar
+
+- Yetkazib berish.
+- Ombor.
+- Retseptlar.
+- Chegirmalar.
+- Promo-kodlar.
+- Bonus tizimi.
+- Bildirishnomalar.
+- Excel va PDF hisobotlari.
+
+## 8-bosqich — yakuniy sinov
+
+- Mijoz buyurtmasi.
+- QR buyurtmasi.
+- Ofitsiant buyurtmasi.
+- Kassa sinovi.
+- Oshxona sinovi.
+- Bar sinovi.
+- Razdasha sinovi.
+- To‘lov sinovi.
+- Bir nechta qurilmada sinov.
+- Bir nechta restoran bilan sinov.
+- Telefon ekranida sinov.
+- Xavfsizlik sinovi.
+
+Shundan keyingina platformani to‘liq ishlaydi deb hisoblash mumkin.
+
+---
+
+# 22. YAKUNIY NATIJA QANDAY BO‘LISHI KERAK?
+
+FOOD yakunda quyidagicha ishlashi kerak:
+
+Restoran egasi FOOD platformasida ro‘yxatdan o‘tadi yoki Super Admin unga alohida restoran yaratib beradi.
+
+Restoran administratori o‘z boshqaruv paneliga kiradi.
+
+Menyu va mahsulotlarni qo‘shadi.
+
+Ish turkumlarini sozlaydi.
+
+Xodimlarni qo‘shib, ularning ish turkumlarini belgilaydi.
+
+Stollarni yaratadi va har bir stol uchun QR-kod chiqaradi.
+
+Mijoz restoran saytiga kirib onlayn buyurtma beradi yoki stol ustidagi QR-kodni skanerlaydi.
+
+Buyurtma yagona bazaga tushadi.
+
+Kassir buyurtmani ko‘radi.
+
+Tizim mahsulotlarni oshxona va barga ajratadi.
+
+Oshxona va bar buyurtmalarni tayyorlaydi.
+
+Razdasha barcha mahsulotlar tayyorligini tekshiradi.
+
+Ofitsiant yoki mas’ul xodim buyurtmani mijozga topshiradi.
+
+To‘lov yakunlanadi.
+
+Buyurtma tarixi saqlanadi.
+
+Administrator esa savdo, buyurtmalar, mijozlar, xodimlar va restoran faoliyatini bitta panel orqali nazorat qiladi.
+
+Super Admin esa barcha restoranlarni yagona platformadan boshqaradi.
+
+**FOOD — mijoz buyurtma beradigan, restoran esa o‘zining barcha ish jarayonlarini boshqaradigan yagona tizim bo‘lishi kerak.**
+
+---
+
+# 23. LOYIHA UCHUN O‘ZGARMAS TALABLAR
+
+1. FOOD alohida loyiha bo‘lib qoladi. Uni boshqa loyihalar bilan aralashtirmaslik kerak.
+2. Mavjud GitHub repository asosida ishlash kerak.
+3. Mavjud funksiyalarni tekshirmasdan o‘chirib yuborish mumkin emas.
+4. Saytning mavjud sahifalari va menyulari asossiz olib tashlanmasligi kerak.
+5. Yangi funksiya mavjud funksiyalarni buzmasligi kerak.
+6. Barcha interfeyslar o‘zbek tilida bo‘lishi kerak.
+7. Mijoz sahifasi chiroyli, sodda va mobil qurilmalarga mos bo‘lishi kerak.
+8. Administrator va xodimlar uchun interfeys tez ishlashga qulay bo‘lishi kerak.
+9. Buyurtmalar bitta umumiy tizimda saqlanishi kerak.
+10. QR, onlayn va ofitsiant buyurtmalari bitta kassa tizimiga tushishi kerak.
+11. QR orqali stol avtomatik aniqlanishi kerak.
+12. Kassa va Razdasha avtomatik ish turkumlari sifatida mavjud bo‘lishi kerak.
+13. Ish turkumlari va xodimlar alohida boshqarilishi kerak.
+14. Kassa menyudagi mahsulotlar bilan bog‘langan bo‘lishi kerak.
+15. Barcha qurilmalardagi ma’lumotlar sinxron ishlashi kerak.
+16. Har bir restoran ma’lumotlari alohida himoyalanishi kerak.
+17. Super Admin limitlari amalda tekshirilishi kerak.
+18. Sayt faqat ko‘rinish uchun emas, haqiqiy ish jarayonlari uchun yaratilishi kerak.
+19. Tugallanmagan funksiya tayyor deb e’lon qilinmasligi kerak.
+20. Har bir o‘zgarishdan so‘ng tegishli sinov bajarilishi kerak.
+
+---
+
+# 24. LOYIHANING BAJARILISH DARAJASINI NAZORAT QILISH
+
+Har bir modul uchun quyidagi holatlardan biri belgilanishi kerak:
+
+- BAJARILMAGAN — hali yaratilmagan.
+- JARAYONDA — ustida ishlanmoqda.
+- KODDA MAVJUD — kodda mavjud, lekin to‘liq sinovdan o‘tmagan.
+- SINOVDAN O‘TDI — tegishli amaliy sinovdan muvaffaqiyatli o‘tgan.
+- TAYYOR — barcha kerakli tekshiruvlar yakunlangan.
+
+Faqat kodda mavjud bo‘lishi funksiyaning to‘liq ishlashini anglatmaydi.
+
+Har bir modul uchun:
+
+- Qaysi fayllar o‘zgartirilgani.
+- Qanday funksiya qo‘shilgani.
+- Qanday muammo tuzatilgani.
+- Qaysi test bajarilgani.
+- Test natijasi.
+- Qolgan muammolar.
+
+qayd etilishi kerak.
+
+---
+
+# YAKUNIY MAQSAD
+
+FOOD oddiy menyu sayti bo‘lib qolmasligi kerak.
+
+U mijozlar, ofitsiantlar, kassirlar, oshxona, bar, razdasha, restoran administratorlari va Super Admin uchun yagona boshqaruv tizimiga aylanishi kerak.
+
+Mijoz buyurtma beradi.
+
+Restoran buyurtmani bajaradi.
+
+Administrator jarayonni boshqaradi.
+
+Super Admin esa butun platformani nazorat qiladi.
+
+Barcha ma’lumotlar yagona bazada saqlanadi, barcha buyurtmalar sinxron ishlaydi va har bir foydalanuvchi faqat o‘ziga tegishli imkoniyatlardan foydalanadi.
+
+**FOOD — RESTORANLAR UCHUN YAGONA ONLAYN BUYURTMA, KASSA VA BOSHQARUV PLATFORMASI.**

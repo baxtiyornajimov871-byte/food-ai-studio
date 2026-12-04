@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FOOD — Restoran boshqaruvi</title>
+<style>
+:root{--bg:#0a0f1c;--panel:#111a2e;--panel2:#17233b;--line:#263550;--muted:#91a0b9;--text:#eef3ff;--blue:#5b8def;--green:#31c48d;--red:#ef6675;--amber:#f2b85b}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#14213b 0,transparent 34%),var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:11px 15px;background:var(--blue);color:white;font-weight:650}button.secondary{background:#202e49;border:1px solid var(--line)}button.danger{background:#492532;color:#ffb9c2}button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}button:disabled{opacity:.4;cursor:not-allowed}.shell{max-width:1380px;margin:auto;padding:28px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}.brand{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:850;letter-spacing:.3px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#6d9dff,#3865c5);display:grid;place-items:center;font-weight:900;box-shadow:0 8px 30px #3766c455}.muted{color:var(--muted)}.card{background:linear-gradient(160deg,#141f35,#10192a);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 40px #0002}.login-wrap{min-height:78vh;display:grid;place-items:center}.login{width:min(460px,100%);padding:30px}.login h1{font-size:27px;margin:8px 0}.field{display:grid;gap:7px;margin:14px 0}.field label{color:#b8c5da;font-size:12px;font-weight:700}.field input,.field select{width:100%;padding:13px 14px;border-radius:11px;border:1px solid var(--line);background:#0c1527;color:var(--text);outline:none}.field input:focus,.field select:focus{border-color:var(--blue)}.full{width:100%;margin-top:10px}.hint{font-size:12px;color:var(--muted);line-height:1.6}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.stat{padding:17px}.stat b{font-size:26px;display:block;margin-top:7px}.layout{display:grid;grid-template-columns:245px 1fr;gap:18px}.side{align-self:start;position:sticky;top:18px}.side button{width:100%;text-align:left;margin:4px 0;background:transparent;color:#b7c4da}.side button.active,.side button:hover{background:#213250;color:white}.main{min-width:0}.headrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.headrow h1{font-size:25px;margin:0}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.list{display:grid;gap:10px}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--line);background:#111c30;border-radius:13px}.item strong{display:block;margin-bottom:4px}.pill{font-size:11px;border:1px solid var(--line);border-radius:30px;padding:5px 9px;color:#bdcbe1}.pill.good{color:#83e5bd;border-color:#28644f}.pill.warn{color:#ffd28a;border-color:#74552c}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}.tabs button{background:#17243b;color:#afbed6}.tabs button.active{background:#365fba;color:#fff}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.route{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px;background:#0c1527;border:1px solid var(--line);border-radius:13px;margin:10px 0}.step{display:flex;align-items:center;gap:6px;padding:9px 10px;border:1px solid #365078;border-radius:10px;background:#172844}.arrow{color:#6f8bb9}.empty{padding:35px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}.notice{padding:12px 14px;border-radius:11px;background:#172b48;border:1px solid #294b77;color:#c9dcff;margin:12px 0}.small{font-size:12px}.modal{position:fixed;inset:0;background:#030711bb;display:none;place-items:center;padding:18px;z-index:9}.modal.show{display:grid}.modalbox{width:min(480px,100%);background:#121e33;border:1px solid var(--line);border-radius:18px;padding:22px}.right{display:flex;gap:8px;align-items:center}.link{color:#8eb3ff;word-break:break-all}.divider{height:1px;background:var(--line);margin:16px 0}
+@media(max-width:850px){.shell{padding:16px}.layout{grid-template-columns:1fr}.side{position:static;display:flex;overflow:auto;gap:5px}.side button{white-space:nowrap;width:auto}.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.headrow{align-items:flex-start;flex-direction:column}}
+.pos-layout{display:grid;grid-template-columns:170px 1fr;gap:16px}.pos-nav{height:max-content;display:grid;gap:7px;position:sticky;top:12px}.pos-nav button{text-align:left;background:transparent;color:#bdcbe1}.pos-nav button.active{background:#365fba;color:#fff}.posgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}.category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px}.cart{height:max-content;position:sticky;top:12px}.cart .item{padding:10px}.pos-shell{max-width:1600px}@media(max-width:900px){.pos-layout{grid-template-columns:1fr}.pos-nav{position:static;display:flex;overflow:auto}.pos-nav button{white-space:nowrap}.posgrid{grid-template-columns:1fr}.cart{position:static}}
+.public-page{max-width:1180px;padding-top:22px;padding-bottom:48px}
+.public-top{padding:16px 20px;border:1px solid var(--line);border-radius:20px;background:#111b2fdd;box-shadow:0 16px 40px #0003}
+.public-top .logo{width:48px;height:48px}
+.public-intro{margin:18px 0 22px;padding:20px 22px;border:1px solid #29436a;border-radius:18px;background:linear-gradient(115deg,#172b49,#111b2e 70%);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.public-intro h1{margin:0 0 6px;font-size:clamp(20px,3vw,27px)}
+.public-intro p{margin:0;color:#aebed7;line-height:1.55}
+.public-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+.public-menu-panel,.public-cart{border:1px solid var(--line);border-radius:20px;background:#111a2d;padding:20px;box-shadow:0 14px 38px #0002}
+.public-menu-panel h2,.public-cart h2{font-size:18px;margin:0 0 14px}
+.public-category-grid{display:flex;gap:8px;flex-wrap:wrap}
+.public-category-grid button{border-radius:12px;padding:10px 14px}
+.public-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:11px;margin-top:14px}
+.public-product{min-height:112px!important;padding:15px!important;border:1px solid #2a3d5c!important;background:linear-gradient(145deg,#192944,#121e33)!important;transition:transform .16s,border-color .16s}
+.public-product:hover{transform:translateY(-2px);border-color:#5b8def!important}
+.public-product b{font-size:14px;line-height:1.4}
+.public-product .price{display:block;margin-top:10px;color:#9dbbff;font-weight:750}
+.public-cart{position:sticky;top:16px}
+.public-cart .item{background:#17243a;border-color:#2a3c59}
+.public-cart .item .row{flex-wrap:nowrap}
+.public-cart .field{margin:13px 0}
+.public-cart .field input{height:47px;background:#0c1527}
+.public-cart .total-line{display:flex;justify-content:space-between;align-items:center;padding:14px 0;font-size:16px}
+.public-cart .total-line strong{font-size:20px;color:#a9c4ff}
+.public-submit{height:49px;border-radius:13px;font-size:15px}
+.public-form-error{display:none;color:#ff9eaa;background:#3a202b;border:1px solid #713c4b;border-radius:10px;padding:9px 11px;font-size:12px;margin:10px 0}
+.public-form-error.show{display:block}
+.public-cart .hint{margin-top:9px}
+/* FOOD public ordering — unified table/QR experience */
+.public-page{max-width:1320px;padding:22px 22px 56px}
+.public-top{padding:14px 18px;border:1px solid #dce5f0;background:#fff;box-shadow:0 8px 28px #1c35520b;border-radius:18px;color:#142033}
+.public-top .brand{color:#142033}.public-top .muted{color:#718096}.public-top .logo{box-shadow:none;border-radius:13px}
+.public-top .pill{background:#f1f5fb;border-color:#e3eaf3;color:#51647d}
+.public-intro{margin:18px 0 18px;padding:24px 26px;border:1px solid #dce7f5;border-radius:20px;background:linear-gradient(110deg,#eef5ff 0%,#f8fbff 60%,#fff 100%);color:#142033}
+.public-intro h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.6px}.public-intro p{color:#63748b;font-size:14px}
+.public-intro .pill{background:#e3efff;color:#2859a6;border-color:#c9ddfb;padding:8px 12px;font-weight:750}
+.public-layout{grid-template-columns:minmax(0,1fr) 370px;gap:18px}
+.public-menu-panel,.public-cart{background:#fff;border:1px solid #e1e8f0;border-radius:20px;box-shadow:0 10px 32px #19324c0a;color:#172338;padding:22px}
+.public-menu-panel h2,.public-cart h2{color:#172338;font-size:18px;letter-spacing:-.2px}
+.public-category-grid{gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:thin}
+.public-category-grid button{flex:0 0 auto;border:1px solid #e0e7f0;background:#f6f8fb;color:#40516a;border-radius:999px;padding:10px 15px;min-height:42px}
+.public-category-grid button:not(.secondary){background:#1f5fc4;color:#fff;border-color:#1f5fc4}
+.public-products{grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;margin-top:16px}
+.public-product{min-height:122px!important;border:1px solid #e3eaf2!important;background:#fff!important;color:#18263b!important;border-radius:16px!important;padding:16px!important;box-shadow:0 3px 12px #14243a08;transition:transform .16s,box-shadow .16s,border-color .16s}
+.public-product:hover{transform:translateY(-2px);border-color:#a8c5f2!important;box-shadow:0 10px 22px #1e4d8b12}
+.public-product b{font-size:15px;line-height:1.45;color:#18263b}
+.public-product .price{display:flex;justify-content:space-between;align-items:center;margin-top:13px;color:#1f5fc4;font-weight:800;font-size:14px}
+.public-product .price:after{content:'+';display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#edf4ff;color:#1f5fc4;font-size:19px}
+.public-cart{position:sticky;top:16px}
+.public-cart .item{background:#f7f9fc;border-color:#e7edf4;border-radius:13px;color:#18263b}
+.public-cart .item .muted{color:#74839a}
+.public-cart .field{margin:12px 0}
+.public-cart .field label{color:#52637b;font-size:12px;font-weight:750}
+.public-cart .field input,.public-cart .field select{height:48px;background:#fbfcfe;color:#172338;border:1px solid #dce4ee;border-radius:12px;padding:0 13px;outline:none;width:100%}
+.public-cart .field input:focus,.public-cart .field select:focus{border-color:#6c9de8;box-shadow:0 0 0 3px #2d70d414}
+.public-cart .total-line{border-top:1px solid #edf0f5;margin-top:8px;color:#25364d}
+.public-cart .total-line strong{color:#174fa9;font-size:22px}
+.public-submit{height:51px;border-radius:13px;background:#1f5fc4;font-size:15px;box-shadow:0 7px 16px #1f5fc426}
+.public-submit:disabled{box-shadow:none}
+.public-cart .hint{color:#718096;font-size:11px}
+.public-table-lock{display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:12px 13px;border:1px solid #cfe0fb;background:#f0f6ff;color:#1e4f94;border-radius:13px}
+.public-table-lock .table-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:#dceaff;font-size:17px;flex:0 0 auto}
+.public-table-lock strong{display:block;font-size:13px}.public-table-lock span{font-size:11px;color:#56739b}
+.public-cart .field select{appearance:auto}
+@media(max-width:900px){.public-page{padding:12px 12px 34px}.public-layout{grid-template-columns:1fr}.public-cart{position:static}.public-intro{padding:19px;gap:12px}.public-menu-panel,.public-cart{padding:17px}}
+@media(max-width:520px){.public-top{padding:12px 13px}.public-page .top{align-items:center}.public-page .brand{font-size:18px}.public-intro{margin:12px 0;padding:17px;border-radius:16px}.public-intro h1{font-size:23px}.public-intro p{font-size:13px}.public-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.public-product{min-height:112px!important;padding:12px!important}.public-product b{font-size:13px}.public-menu-panel,.public-cart{padding:14px;border-radius:16px}.public-cart .item{padding:10px}.public-category-grid button{font-size:12px;padding:9px 13px}.public-cart h2{font-size:17px}}
+
+@media(max-width:900px){.public-layout{grid-template-columns:1fr}.public-cart{position:static}.public-page{padding:14px}.public-intro{padding:17px;align-items:flex-start;flex-direction:column}}
+@media(max-width:520px){.public-top{padding:13px}.public-page .top{align-items:center}.public-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.public-product{min-height:100px!important;padding:12px!important}.public-menu-panel,.public-cart{padding:15px}.public-cart .item{padding:10px}.public-category-grid button{font-size:12px;padding:9px 11px}}
+
+/* FOOD public menu contrast and spacing repair */
+.public-page{color:#edf3ff}
+.public-top{background:#111a2e;border-color:#2a3b58;color:#eef3ff;box-shadow:0 12px 34px #0003}
+.public-top .brand{color:#f4f7ff}.public-top .muted{color:#9eacc3}
+.public-top .pill{background:#1b2a43;border-color:#354967;color:#c7d7f2}
+.public-intro{background:linear-gradient(115deg,#172b49,#111b2e 72%,#101827);border-color:#2c4569;color:#f3f6ff}
+.public-intro p{color:#b2c0d5}
+.public-intro .pill{background:#1e3558;color:#c9ddff;border-color:#385b8c}
+.public-menu-panel,.public-cart{background:#111a2d;border-color:#2a3b56;color:#edf3ff;box-shadow:0 14px 38px #0003}
+.public-menu-panel h2,.public-cart h2{color:#f2f6ff}
+.public-category-grid button{background:#192741;border-color:#344967;color:#c9d6e9}
+.public-category-grid button:not(.secondary){background:#326bc7;border-color:#477ed4;color:#fff}
+.public-product{background:linear-gradient(145deg,#1a2a44,#121e32)!important;border-color:#304563!important;color:#f2f6ff!important;box-shadow:0 5px 16px #0002}
+.public-product:hover{background:linear-gradient(145deg,#203554,#15243b)!important;border-color:#6b9ce9!important;box-shadow:0 12px 25px #0004}
+.public-product b{display:block;min-height:40px;color:#f4f7ff;line-height:1.45}
+.public-product .price{margin-top:14px;padding-top:10px;border-top:1px solid #30415c;color:#a9c7ff;font-size:14px}
+.public-product .price:after{background:#263e61;color:#c6dcff}
+.public-cart .item{background:#192741;border-color:#30435f;color:#f1f5fc}
+.public-cart .item .muted{color:#a6b5cc}
+.public-cart .field label{color:#c3cfe1}
+.public-cart .field input,.public-cart .field select{background:#0c1527;color:#f1f5ff;border-color:#354866;color-scheme:dark}
+.public-cart .field input::placeholder{color:#7f91ac}
+.public-cart .field input:focus,.public-cart .field select:focus{border-color:#76a5f2;box-shadow:0 0 0 3px #4d85d522}
+.public-cart .total-line{border-top-color:#2a3b55;color:#e5edfa}
+.public-cart .total-line strong{color:#a9c7ff}
+.public-cart .hint{color:#9cabc1}
+.public-table-lock{background:#192f4d;border-color:#3b5e8d;color:#d6e6ff}
+.public-table-lock .table-icon{background:#29476f;color:#e2eeff}
+.public-table-lock span{color:#b2c8e8}
+.public-cart .empty,.public-menu-panel .empty{background:#16243a;border-color:#344967;color:#aebbd0}
+.public-form-error{background:#3a202b;color:#ffb4bf;border-color:#754352}
+.public-submit{background:#3474d4;color:#fff}
+@media(max-width:520px){.public-product b{min-height:36px}.public-product .price{margin-top:11px}}
+
+
+/* FOOD customer menu — premium restaurant ordering layout */
+body:has(.public-page){background:#f4f1eb;color:#202a25}
+.public-page{max-width:1440px;padding:24px 30px 64px;color:#202a25}
+.public-top{background:transparent;border:0;border-bottom:1px solid #e2ddd4;border-radius:0;box-shadow:none;padding:0 0 18px;color:#202a25}
+.public-top .brand{color:#202a25;letter-spacing:-.4px}.public-top .logo{background:#1d3028;color:#fff;border-radius:14px;width:44px;height:44px;font-size:19px}
+.public-top .muted{color:#7d837c}.public-live{display:flex;align-items:center;gap:8px;background:#e4eee5!important;color:#315e3e!important;border:1px solid #d2e2d3!important;font-size:11px;letter-spacing:.4px}
+.public-live span{width:7px;height:7px;background:#4b9c61;border-radius:50%;box-shadow:0 0 0 4px #4b9c611c}
+.public-intro{min-height:220px;margin:25px 0 24px;padding:34px 38px;border:0;border-radius:24px;background:linear-gradient(110deg,#1d3028 0%,#263e33 65%,#314d3e 100%);color:#fff;overflow:hidden;position:relative;box-shadow:0 16px 36px #20392a20}
+.public-intro:after{content:"";position:absolute;width:300px;height:300px;border:1px solid #ffffff18;border-radius:50%;right:8%;top:-125px;box-shadow:0 0 0 35px #ffffff08,0 0 0 70px #ffffff05}
+.public-intro-copy,.public-intro-side{position:relative;z-index:1}.public-kicker{display:block;font-size:10px;line-height:1.4;font-weight:850;letter-spacing:1.7px;color:#8fae91}
+.public-intro h1{margin:13px 0 9px;font-size:clamp(28px,4vw,43px);line-height:1.08;letter-spacing:-1.2px;color:#fff}
+.public-intro p{margin:0;max-width:520px;color:#d0dbd1;font-size:14px;line-height:1.7}
+.public-intro-side{margin-left:auto;align-self:flex-end;display:grid;gap:10px;text-align:right}
+.public-order-type{display:inline-block;justify-self:end;border:1px solid #ffffff30;background:#ffffff12;border-radius:999px;padding:9px 14px;font-size:10px;font-weight:800;letter-spacing:1px;color:#f3f6ef}
+.public-intro-note{font-size:12px;color:#b9c9b9}
+.public-layout{grid-template-columns:minmax(0,1fr) 380px;gap:22px;align-items:start}
+.public-menu-panel,.public-cart{background:#fff;border:1px solid #e9e4dc;border-radius:20px;color:#202a25;padding:24px;box-shadow:0 8px 28px #392d1b08}
+.public-section-heading,.public-cart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.public-section-heading h2,.public-cart-heading h2{margin:5px 0 0;color:#202a25;font-size:23px;letter-spacing:-.6px}
+.public-section-heading .public-kicker,.public-cart-heading .public-kicker{color:#8a9588}
+.public-count{font-size:11px;color:#7e887e;background:#f4f5f1;border-radius:999px;padding:8px 11px}
+.public-category-grid{display:flex;gap:9px;flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 12px;scrollbar-width:thin}
+.public-category-grid button{flex:0 0 auto;border:1px solid #e6e8e1;background:#f7f7f3;color:#526052;border-radius:999px;padding:10px 16px;min-height:41px;font-size:12px;font-weight:700;transition:.18s}
+.public-category-grid button:not(.secondary){background:#e5eee4;color:#2b5937;border-color:#d5e5d4;box-shadow:inset 0 0 0 1px #d5e5d4}
+.public-current-category{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 0 13px;padding-top:5px}
+.public-current-category h2{font-size:18px;margin:0;color:#27362c}
+.public-current-category span{font-size:11px;color:#92988e}
+.public-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px;margin-top:0}
+.public-product{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:18px;min-height:150px!important;padding:17px!important;border:1px solid #e9e8e1!important;border-radius:17px!important;background:linear-gradient(155deg,#fff,#fbfbf8)!important;color:#26352a!important;box-shadow:0 4px 13px #253b2c08!important;transition:transform .18s,border-color .18s,box-shadow .18s}
+.public-product:hover{transform:translateY(-3px);border-color:#b7cfb4!important;box-shadow:0 12px 24px #253b2c12!important}
+.public-product-mark{display:grid;place-items:center;width:31px;height:31px;border-radius:10px;background:#eef3eb;color:#6d896b;font-size:10px;font-weight:850;letter-spacing:.3px}
+.public-product b{min-height:34px;color:#26352a;font-size:15px;line-height:1.4}
+.public-product .price{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eeeee8;padding-top:12px;color:#315f3c;font-size:13px;font-weight:850}
+.public-product .price i{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#e8f0e6;color:#315f3c;font-style:normal;font-size:19px}
+.public-cart{position:sticky;top:16px;padding:23px}
+.public-cart-heading{margin-bottom:15px}.public-cart-heading h2{font-size:22px}
+.public-cart-count{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:#e8f0e6;color:#315f3c;font-size:13px;font-weight:850}
+.public-cart .item{background:#f8f8f4;border:1px solid #ecece5;border-radius:13px;color:#26352a;padding:12px}
+.public-cart .item b{font-size:13px}.public-cart .item .muted{color:#828b80}
+.public-cart .item .row{gap:7px}.public-cart .item button{width:29px;height:29px;padding:0;border-radius:9px;background:#e8eee5;color:#315f3c;font-size:16px}
+.public-cart .divider{background:#ecece5;margin:15px 0}
+.public-cart .total-line{border:0;margin:0;padding:3px 0 15px;color:#566354;font-size:13px}
+.public-cart .total-line strong{font-size:21px;color:#263f2c}
+.public-cart .field{gap:7px;margin:12px 0}
+.public-cart .field label{color:#5e6b5e;font-size:11px;letter-spacing:.2px}
+.public-cart .field input,.public-cart .field select{height:47px;background:#fbfbf8;color:#26352a;border:1px solid #e2e6dd;border-radius:11px;padding:0 13px;font-size:13px;color-scheme:light}
+.public-cart .field input::placeholder{color:#a4aaa0}
+.public-cart .field input:focus,.public-cart .field select:focus{border-color:#83a780;box-shadow:0 0 0 3px #7ea77a1c}
+.public-checkout-fields{display:grid;grid-template-columns:1fr;gap:0}
+.public-table-lock{background:#edf4eb;border-color:#d8e7d5;color:#31583a;border-radius:13px}
+.public-table-lock .table-icon{background:#dcebd9;color:#31583a}
+.public-table-lock span{color:#668168}
+.public-submit{height:51px;display:flex;align-items:center;justify-content:center;gap:12px;background:#274b34;color:#fff;border-radius:12px;font-weight:800;font-size:14px;box-shadow:0 7px 16px #274b3420}
+.public-submit span{font-size:19px;line-height:1}.public-submit:hover{background:#1d3d29}
+.public-submit:disabled{background:#aeb9ac;box-shadow:none}
+.public-cart .hint{font-size:10px;line-height:1.5;color:#92998f;text-align:center;margin:11px 0 0}
+.public-form-error{background:#fff0ef;color:#a53f39;border-color:#f0d1ce}
+.public-menu-panel .empty,.public-cart .empty{background:#fafaf7;border-color:#e6e8e0;color:#92998f}
+@media(max-width:1000px){.public-layout{grid-template-columns:minmax(0,1fr) 340px;gap:14px}.public-menu-panel,.public-cart{padding:18px}.public-products{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+@media(max-width:760px){.public-page{padding:15px 14px 36px}.public-intro{min-height:0;padding:25px 22px;margin:18px 0;border-radius:19px;display:block}.public-intro:after{right:-100px;top:-155px}.public-intro-side{margin:20px 0 0;text-align:left;display:flex;align-items:center;justify-content:space-between}.public-order-type{justify-self:auto}.public-layout{grid-template-columns:1fr}.public-cart{position:static;order:2}.public-menu-panel{order:1}.public-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.public-product{min-height:137px!important;padding:13px!important;gap:13px}.public-product b{font-size:13px}.public-current-category span{font-size:10px}.public-cart{padding:18px}}
+@media(max-width:430px){.public-top{padding-bottom:13px}.public-top .brand{font-size:17px}.public-live{font-size:9px;padding:7px 9px}.public-intro h1{font-size:28px}.public-intro p{font-size:12px}.public-menu-panel{padding:15px}.public-section-heading h2{font-size:20px}.public-count{font-size:10px;padding:7px 9px}.public-products{grid-template-columns:repeat(2,minmax(0,1fr))}.public-product{min-height:132px!important;padding:11px!important}.public-product-mark{width:27px;height:27px}.public-product .price{font-size:11px}.public-cart{padding:16px}}
+
+
+/* FOOD public menu refinement — balanced palette, readable controls, clean price action */
+body:has(.public-page){background:#f5f2ec;color:#253129}
+.public-page{color:#253129}
+.public-top{border-bottom-color:#e3ddd2}
+.public-top .logo{background:#244532}
+.public-top .brand{color:#253129}
+.public-live{background:#e8efe7!important;color:#31563b!important;border-color:#d4e2d2!important}
+.public-live span{background:#4b8a58;box-shadow:0 0 0 4px #4b8a581c}
+.public-intro{background:linear-gradient(112deg,#203c2d 0%,#2c4b38 62%,#3b5942 100%);box-shadow:0 16px 34px #20392a1c}
+.public-kicker{color:#748b75}
+.public-intro .public-kicker{color:#b4c9ad}
+.public-intro h1{color:#fff}
+.public-intro p{color:#e0e8dc}
+.public-order-type{background:#ffffff14;border-color:#ffffff35;color:#fff}
+.public-intro-note{color:#d0ddca}
+.public-menu-panel,.public-cart{background:#fffefa;border-color:#e8e2d8;box-shadow:0 9px 28px #3d332408}
+.public-section-heading h2,.public-cart-heading h2{color:#26352b}
+.public-section-heading .public-kicker,.public-cart-heading .public-kicker{color:#6f806f}
+.public-count{background:#f1f2ec;color:#59685a}
+.public-category-grid button{background:#f7f6f1;color:#4e5c50;border-color:#e4e5dc}
+.public-category-grid button:not(.secondary){background:#e7efe5;color:#294c34;border-color:#d0dfce;box-shadow:inset 0 0 0 1px #d0dfce}
+.public-category-grid button:focus-visible,.public-product:focus-visible,.public-submit:focus-visible,.public-cart input:focus-visible,.public-cart select:focus-visible{outline:3px solid #bd7655;outline-offset:3px}
+.public-current-category h2{color:#29392e}
+.public-current-category span{color:#69766a}
+.public-product{background:#fffefa!important;border-color:#e6e5dc!important;color:#26352b!important;box-shadow:0 4px 14px #253b2c08!important}
+.public-product:hover{border-color:#a9c3a6!important;box-shadow:0 12px 24px #253b2c12!important}
+.public-product-mark{background:#edf2e9;color:#426b49}
+.public-product b{color:#26352b;overflow-wrap:anywhere}
+.public-product .price{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #ecebe4;padding-top:12px;margin-top:auto;color:#294d35;font-size:13px;font-weight:850}
+.public-product-add{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:10px;background:#294d35;color:#fff;font-size:20px;font-weight:500;line-height:1}
+.public-cart-count{background:#e8efe5;color:#294d35}
+.public-cart .item{background:#f8f8f4;border-color:#e9e9e1;color:#26352b}
+.public-cart .item .muted{color:#667468}
+.public-cart .item button{background:#e8eee5;color:#294d35}
+.public-cart .total-line{color:#4e5d50}
+.public-cart .total-line strong{color:#294d35}
+.public-cart .field label{color:#46564a}
+.public-cart .field input,.public-cart .field select{background:#fffefa;color:#253129;border-color:#d9dfd5}
+.public-cart .field input::placeholder{color:#737f75}
+.public-cart .field input:focus,.public-cart .field select:focus{border-color:#628b65;box-shadow:0 0 0 3px #628b651f}
+.public-submit{background:#294d35;color:#fff;box-shadow:0 7px 16px #294d3526}
+.public-submit:hover{background:#203e2a}
+.public-submit:disabled{background:#aeb8ad;color:#fff}
+.public-cart .hint{color:#657267}
+.public-table-lock{background:#edf4eb;border-color:#d2e2cf;color:#294d35}
+.public-table-lock span{color:#4e6c52}
+.public-form-error{background:#fff0ed;color:#913c32;border-color:#e9c9c2}
+.public-menu-panel .empty,.public-cart .empty{background:#f8f8f3;border-color:#dedfd6;color:#657267}
+@media(max-width:760px){
+ .public-page{padding:14px 13px 34px}
+ .public-intro{padding:24px 21px}
+ .public-menu-panel,.public-cart{background:#fffefa}
+ .public-product{min-height:136px!important}
+}
+@media(max-width:430px){
+ .public-product{min-height:130px!important;padding:11px!important}
+ .public-product .price{font-size:11px}
+ .public-product-add{width:27px;height:27px;flex-basis:27px}
+}
+
+
+/* FOOD customer menu — unified warm ivory, forest green and terracotta palette */
+body:has(.public-page){background:#f4f0e8!important;color:#29352e}
+.public-page{color:#29352e}
+.public-top{background:transparent;border-color:#e4ddd1;box-shadow:none}
+.public-top .brand,.public-top .brand strong{color:#29352e}
+.public-top .logo{background:#284638;color:#fff}
+.public-top .muted{color:#68746b}
+.public-live{background:#e8eee5!important;color:#315642!important;border:1px solid #d4dfd1!important}
+.public-live span{background:#568765;box-shadow:0 0 0 4px #56876520}
+.public-intro{background:linear-gradient(112deg,#243f32 0%,#2d4b3a 58%,#3b5945 100%);color:#fff;box-shadow:0 16px 34px #263d3020}
+.public-intro:after{border-color:#ffffff20;box-shadow:0 0 0 35px #ffffff09,0 0 0 70px #ffffff06}
+.public-intro .public-kicker{color:#c5d3bd}
+.public-intro h1{color:#fff}
+.public-intro p{color:#e2e9df}
+.public-order-type{background:#ffffff12;border-color:#ffffff35;color:#fff}
+.public-intro-note{color:#d1ddce}
+.public-menu-panel,.public-cart{background:#fffcf6;border:1px solid #e8e1d6;color:#29352e;box-shadow:0 9px 28px #3b332508}
+.public-section-heading h2,.public-cart-heading h2{color:#29352e}
+.public-section-heading .public-kicker,.public-cart-heading .public-kicker{color:#748174}
+.public-count{background:#f1eee7;color:#667166;border:1px solid #e9e3d8}
+.public-category-grid button{background:#f7f4ed;color:#536156;border:1px solid #e5e1d7}
+.public-category-grid button:not(.secondary){background:#284638;color:#fff;border-color:#284638;box-shadow:0 4px 10px #28463820}
+.public-category-grid button:hover{border-color:#9eb49b}
+.public-current-category h2{color:#293b30}
+.public-current-category span{color:#748074}
+.public-product{background:#fffdf8!important;border:1px solid #e8e2d8!important;color:#29352e!important;box-shadow:0 4px 14px #293b3009!important}
+.public-product:hover{border-color:#a9bea5!important;box-shadow:0 12px 24px #293b3015!important}
+.public-product-mark{background:#f5e9e1;color:#99543d}
+.public-product b{color:#29352e;overflow-wrap:anywhere}
+.public-product .price{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #eee8de;padding-top:12px;margin-top:auto;color:#284638;font-size:13px;font-weight:850}
+.public-product-add{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:10px;background:#284638;color:#fff;font-size:20px;font-weight:500;line-height:1}
+.public-cart-count{background:#f5e9e1;color:#99543d;border:1px solid #ead3c7}
+.public-cart .item{background:#f7f4ed;border:1px solid #ebe4d9;color:#29352e}
+.public-cart .item .muted{color:#68746b}
+.public-cart .item button{background:#e7eee4;color:#284638}
+.public-cart .total-line{color:#536156}
+.public-cart .total-line strong{color:#284638}
+.public-cart .field label{color:#536156}
+.public-cart .field input,.public-cart .field select{background:#fffdf8;color:#29352e;border:1px solid #dedfd5}
+.public-cart .field input::placeholder{color:#7b857b}
+.public-cart .field input:focus,.public-cart .field select:focus{border-color:#64886b;box-shadow:0 0 0 3px #64886b20}
+.public-submit{background:#284638;color:#fff;box-shadow:0 7px 16px #28463826}
+.public-submit:hover{background:#1f392d}
+.public-submit:disabled{background:#aeb8ad;color:#fff}
+.public-cart .hint{color:#68746b}
+.public-table-lock{background:#eaf0e7;border-color:#d5e1d1;color:#284638}
+.public-table-lock span{color:#5d765f}
+.public-table-lock .table-icon{background:#dce8d8;color:#284638}
+.public-form-error{background:#fff0ed;color:#963f35;border-color:#e9c9c2}
+.public-menu-panel .empty,.public-cart .empty{background:#f8f5ef;border-color:#e8e2d8;color:#69756b}
+.public-category-grid button:focus-visible,.public-product:focus-visible,.public-submit:focus-visible,.public-cart input:focus-visible,.public-cart select:focus-visible{outline:3px solid #b85f43;outline-offset:3px}
+@media(max-width:760px){
+ .public-page{background:transparent}
+ .public-menu-panel,.public-cart{background:#fffcf6}
+ .public-intro{background:linear-gradient(125deg,#243f32,#365542)}
+}
+
+
+/* FOOD product hover — keep the card light and calm */
+.public-product,
+.public-product:hover,
+.public-product:focus-visible{
+ background:#fffdf8!important;
+ color:#29352e!important;
+}
+.public-product:hover{
+ transform:translateY(-2px);
+ border-color:#b6c9ad!important;
+ box-shadow:0 8px 18px #293b3010!important;
+}
+.public-product:hover b{color:#29352e!important}
+.public-product:hover .price{color:#284638!important}
+.public-product:hover .public-product-add{
+ background:#365b43!important;
+ color:#fff!important;
+}
+.public-product:active{
+ transform:translateY(0);
+ box-shadow:0 3px 9px #293b300c!important;
+}
+
+
+/* Fix duplicate add symbol: keep the explicit product + control only */
+.public-product .price:after{content:none!important;display:none!important}
+.public-product .price{display:flex;align-items:center;justify-content:space-between}
+.public-product-add{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:9px;background:#e8eee5;color:#315b3c;font-size:20px;font-weight:700;line-height:1}
+.public-product-add{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:9px;background:#e8eee5;color:#315b3c;font-size:20px;font-weight:700;line-height:1}
+.public-product:hover .public-product-add{background:#dce8d8;color:#244a30}
+
+/* FOOD customer menu — approved warm green theme repair */
+body:has(.public-page){background:#f5f1e9!important;color:#26352b!important}
+.public-page{color:#26352b!important}
+.public-top{border-bottom-color:#ded8cc!important;color:#26352b!important}
+.public-top .brand{color:#26352b!important}.public-top .muted{color:#7c8278!important}
+.public-top .logo{background:#254432!important;color:#fff!important}
+.public-live{background:#e7efe5!important;color:#315b3b!important;border-color:#d3e2d0!important}
+.public-intro{background:linear-gradient(115deg,#203b2b 0%,#2c4936 68%,#3b5943 100%)!important;color:#fff!important}
+.public-intro h1{color:#fff!important}.public-intro p{color:#d5dfd4!important}
+.public-menu-panel,.public-cart{background:#fffdf9!important;border-color:#e7e0d5!important;color:#26352b!important}
+.public-section-heading h2,.public-cart-heading h2,.public-current-category h2{color:#26352b!important}
+.public-category-grid button{background:#f7f5ef!important;border-color:#e4e2d8!important;color:#536353!important}
+.public-category-grid button:not(.secondary){background:#e4eee1!important;color:#2b5938!important;border-color:#d1e2ce!important}
+.public-product{background:#fffefa!important;border-color:#e8e4da!important;color:#26352b!important;box-shadow:0 4px 13px #253b2c08!important}
+.public-product:hover{border-color:#b5cdb1!important;box-shadow:0 10px 22px #253b2c12!important}
+.public-product-mark{background:#edf3e9!important;color:#5e805d!important}
+.public-product b{color:#26352b!important}
+.public-product .price{border-top-color:#eeece5!important;color:#315f3c!important}
+.public-product .public-product-add{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#e8f0e6;color:#315f3c;font-style:normal;font-size:19px;flex:0 0 auto}
+.public-product .price:after{content:none!important;display:none!important}
+.public-cart .item{background:#f8f8f4!important;border-color:#ecece5!important;color:#26352b!important}
+.public-cart .item button{background:#e8eee5!important;color:#315f3c!important}
+.public-cart .total-line{color:#566354!important}.public-cart .total-line strong{color:#263f2c!important}
+.public-cart .field label{color:#5e6b5e!important}
+.public-cart .field input,.public-cart .field select{background:#fbfbf8!important;color:#26352a!important;border-color:#e2e6dd!important;color-scheme:light!important}
+.public-cart .field input:focus,.public-cart .field select:focus{border-color:#83a780!important;box-shadow:0 0 0 3px #7ea77a1c!important}
+.public-table-lock{background:#edf4eb!important;border-color:#d8e7d5!important;color:#31583a!important}
+.public-submit{background:#274b34!important;color:#fff!important}
+@media(max-width:900px){.public-layout{grid-template-columns:minmax(0,1fr)!important}.public-cart{position:static!important}}
+@media(max-width:520px){.public-page{padding:14px 12px 36px!important}.public-intro{padding:20px 18px!important;min-height:0!important}.public-intro h1{font-size:25px!important}.public-products{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}.public-product{min-height:125px!important;padding:12px!important;gap:13px!important}.public-product b{font-size:13px!important;overflow-wrap:anywhere}.public-product .price{gap:7px;font-size:12px!important}.public-product .public-product-add{width:25px;height:25px}.public-menu-panel,.public-cart{padding:15px!important}}
+</style></head><body><div id="app"></div><div id="modal" class="modal"><div class="modalbox" id="modalbox"></div></div>
+<script>
+const KEY='food_control_demo_v3';
+const FOOD_API='https://oikatdzzjafpvlbpbezq.supabase.co/functions/v1/food-api';
+const FOOD_API_KEY='sb_publishable_yidZLFVmJ9mgm5WfX7BsTg_WP1azPM7';
+const FOOD_DISPLAY_API='https://oikatdzzjafpvlbpbezq.supabase.co/functions/v1/food-display';
+let apiToken=sessionStorage.getItem('food_api_token')||'',apiRevision=0,syncQueue=Promise.resolve();
+async function api(action,payload={}){const res=await fetch(FOOD_API,{method:'POST',headers:{'Content-Type':'application/json','apikey':FOOD_API_KEY},body:JSON.stringify({action,...payload})});let out={};try{out=await res.json()}catch(e){}if(!res.ok)throw new Error(out.error||'Server bilan bog‘lanishda xatolik.');return out}
+function setApiSession(token){apiToken=token||'';if(apiToken)sessionStorage.setItem('food_api_token',apiToken);else sessionStorage.removeItem('food_api_token')}
+async function displayApi(staffCode){const res=await fetch(FOOD_DISPLAY_API,{method:'POST',headers:{'Content-Type':'application/json','apikey':FOOD_API_KEY},body:JSON.stringify({staffCode})});const out=await res.json();if(!res.ok)throw new Error(out.error||'Ekran ma’lumotlari yuklanmadi.');return out}
+const blank={admins:[],restaurants:[],currentAdmin:null};
+let db;try{db=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){};if(!db||!Array.isArray(db.admins)||!Array.isArray(db.restaurants))db={admins:[],restaurants:[],currentAdmin:null};
+function save(){localStorage.setItem(KEY,JSON.stringify(db));if(apiToken){const snapshot=JSON.parse(JSON.stringify(db)),token=apiToken;syncQueue=syncQueue.then(()=>api('save-state',{token,state:snapshot})).catch(e=>{console.error('FOOD sinxronlash:',e);});}}
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const callArg=v=>"'"+String(v??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r/g,'\\r').replace(/\n/g,'\\n')+"'";
+function id(){return Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4)}
+function go(path){location.hash=path}
+function path(){return location.hash.slice(1)||'/'}
+function restaurant(id){return db.restaurants.find(x=>x.id===id)}
+function currentAdmin(){return db.admins.find(x=>x.id===db.currentAdmin)}
+function modal(title,body,fn){$('#modalbox').innerHTML='<div class="headrow"><h2>'+title+'</h2><button class="ghost" onclick="closeModal()">✕</button></div>'+body;$('#modal').classList.add('show');if(fn)fn()}
+function closeModal(){$('#modal').classList.remove('show')}
+function input(label,name,value='',type='text'){return '<div class="field"><label>'+label+'</label><input name="'+name+'" type="'+type+'" value="'+esc(value)+'" required></div>'}
+function shell(title,sub,content,nav,active){return '<div class="shell"><div class="top"><div class="brand"><div class="logo">F</div><div>FOOD <div class="muted small" style="font-weight:500">Restoran boshqaruv platformasi</div></div></div><div class="right"><span class="muted small">'+(sub||'')+'</span><button class="secondary" onclick="logout()">Chiqish</button></div></div><div class="layout"><aside class="card side">'+nav+'</aside><main class="main"><div class="headrow"><div><h1>'+title+'</h1></div></div>'+content+'</main></div></div>'}
+function logout(){db.currentAdmin=null;setApiSession('');sessionStorage.removeItem('food_staff_session');save();go('/admin')}
+function rootLogin(kind){let superMode=kind==='super';$('#app').innerHTML='<div class="shell"><div class="top"><div class="brand"><div class="logo">F</div>FOOD</div><span class="pill">SINOV MUHITI</span></div><div class="login-wrap"><div class="card login"><div class="pill">'+(superMode?'YOPIQ KIRISH':'RESTORAN ADMINLARI')+'</div><h1>'+(superMode?'Super Admin':'Admin kirish')+'</h1><p class="muted">'+(superMode?'Platforma egasi uchun alohida boshqaruv oynasi.':'Super Admin bergan login va parol orqali kiring.')+'</p><form id="loginform">'+input('Login','login',superMode?'admin':'')+input('Parol','password','','password')+'<button class="full">Kirish</button></form><div id="err" class="hint" style="color:#ff9ba8"></div><div class="divider"></div><p class="hint">'+(superMode?'Demo kirish: admin / FOOD-Admin-2026':'Admin akkauntini Super Admin yaratadi. Bu sahifa barcha restoran adminlari uchun umumiy.')+'</p><button class="ghost full" onclick="go(\''+(superMode?'/admin':'/super-admin')+'\')">'+(superMode?'Admin kirishiga o‘tish':'Super Admin kirishiga o‘tish')+'</button></div></div></div>';
+$('#loginform').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),u=f.get('login'),p=f.get('password');const submit=e.target.querySelector('button');submit.disabled=true;try{const out=await api('login',{kind:superMode?'super':'admin',login:u,password:p,clientState:superMode?db:undefined});setApiSession(out.token);db=out.state;apiRevision=0;localStorage.setItem(KEY,JSON.stringify(db));go(superMode?'/super':'/owner')}catch(err){$('#err').textContent=err.message||'Kirish amalga oshmadi.'}finally{submit.disabled=false}};
+}
+function superNav(active){return ['Boshqaruv|/super','Adminlar|/super/admins','Restoranlar|/super/restaurants'].map(x=>{let [n,p]=x.split('|');return '<button class="'+(active===p?'active':'')+'" onclick="go(\''+p+'\')">'+n+'</button>'}).join('')}
+function superHome(){let nav=superNav('/super');let content='<div class="grid"><div class="card stat"><span class="muted">Adminlar</span><b>'+db.admins.length+'</b></div><div class="card stat"><span class="muted">Restoranlar</span><b>'+db.restaurants.length+'</b></div><div class="card stat"><span class="muted">Faol adminlar</span><b>'+db.admins.filter(a=>!a.paused).length+'</b></div><div class="card stat"><span class="muted">Jami ish turkumlari</span><b>'+db.restaurants.reduce((n,r)=>n+(r.stations||[]).length,0)+'</b></div></div><div class="card"><div class="headrow"><h2>Platforma boshqaruvi</h2><button onclick="newAdmin()">＋ Admin yaratish</button></div><p class="muted">Admin hisoblari faqat shu paneldan yaratiladi. Har bir admin uchun restoranlar soni va imkoniyatlar chegarasini siz belgilaysiz.</p><div class="notice">Kirish sahifalari ajratilgan: <b>/super-admin</b> — Super Admin, <b>/admin</b> — barcha restoran adminlari uchun umumiy kirish.</div></div>';
+$('#app').innerHTML=shell('Super Admin paneli','Platforma egasi',content,nav,'/super')}
+function adminList(){let rows=db.admins.map(a=>'<div class="item"><div><strong>'+esc(a.name)+'</strong><div class="muted small">Login: '+esc(a.login)+' · Limit: '+a.limit+' ta restoran</div><div class="small">'+(a.paused?'<span class="pill warn">To‘xtatilgan</span>':'<span class="pill good">Faol</span>')+'</div></div><div class="row"><button class="secondary" onclick="editAdmin(\''+a.id+'\')">Tahrirlash</button><button class="secondary" onclick="toggleAdmin(\''+a.id+'\')">'+(a.paused?'Faollashtirish':'Pauza')+'</button><button class="danger" onclick="delAdmin(\''+a.id+'\')">O‘chirish</button></div></div>').join('')||'<div class="empty">Hali admin yaratilmagan.</div>';$('#app').innerHTML=shell('Adminlar','Super Admin', '<div class="headrow"><p class="muted">Login, parol, restoran limiti va hisob holatini boshqaring.</p><button onclick="newAdmin()">＋ Admin yaratish</button></div><div class="list">'+rows+'</div>',superNav('/super/admins'),'/super/admins')}
+function newAdmin(old){modal(old?'Adminni tahrirlash':'Yangi admin','<form id="admform">'+input('Ism / nom','name',old?.name||'')+input('Login','login',old?.login||'')+input('Parol','password',old?.password||'','text')+'<div class="field"><label>Restoran yaratish limiti</label><input name="limit" type="number" min="1" max="100" value="'+(old?.limit||1)+'"></div><div class="field"><label>Ish turkumlari limiti (har bir restoran uchun)</label><input name="stations" type="number" min="1" max="100" value="'+(old?.stationLimit||10)+'"></div><div class="field"><label>Xodimlar limiti (har bir restoran uchun)</label><input name="staff" type="number" min="1" max="500" value="'+(old?.staffLimit||30)+'"></div><button class="full">Saqlash</button></form>');$('#admform').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),login=f.get('login');if(db.admins.some(a=>a.login===login&&a.id!==old?.id)){alert('Bu login band.');return}let v={id:old?.id||id(),name:f.get('name'),login,password:f.get('password'),limit:+f.get('limit'),stationLimit:+f.get('stations'),staffLimit:+f.get('staff'),paused:false};if(old)Object.assign(old,v);else db.admins.push(v);save();closeModal();adminList()}}
+function editAdmin(i){newAdmin(db.admins.find(a=>a.id===i))}function toggleAdmin(i){let a=db.admins.find(x=>x.id===i);a.paused=!a.paused;save();adminList()}function delAdmin(i){if(confirm('Admin va unga tegishli restoranlarni o‘chirishni tasdiqlaysizmi?')){db.admins=db.admins.filter(a=>a.id!==i);db.restaurants=db.restaurants.filter(r=>r.adminId!==i);save();adminList()}}
+function superRestaurants(){let rows=db.restaurants.map(r=>{let a=db.admins.find(x=>x.id===r.adminId);return '<div class="item"><div><strong>'+esc(r.name)+'</strong><div class="muted small">Egasi: '+esc(a?.name||'—')+' · Ish turkumlari: '+(r.stations||[]).length+' · Xodimlar: '+(r.staff||[]).length+'</div></div><span class="pill">'+esc(r.staffCode||'')+'</span></div>'}).join('')||'<div class="empty">Restoranlar hali yaratilmagan.</div>';$('#app').innerHTML=shell('Barcha restoranlar','Super Admin','<div class="list">'+rows+'</div>',superNav('/super/restaurants'),'/super/restaurants')}
+function ownerNav(active){return ['Restoranlar|/owner','Hisob sozlamalari|/owner/account'].map(x=>{let[n,p]=x.split('|');return '<button class="'+(active===p?'active':'')+'" onclick="go(\''+p+'\')">'+n+'</button>'}).join('')}
+function ownerHome(){let a=currentAdmin();if(!a){go('/admin');return}let rs=db.restaurants.filter(r=>r.adminId===a.id);let rows=rs.map(r=>'<div class="item"><div><strong>'+esc(r.name)+'</strong><div class="muted small">'+(r.stations||[]).length+' ish turkumi · '+(r.staff||[]).length+' xodim</div></div><button onclick="go(\'/restaurant/'+r.id+'\')">Boshqarish →</button></div>').join('')||'<div class="empty">Hali restoran qo‘shilmagan. Birinchi restoraningizni yarating.</div>';let c='<div class="headrow"><div><p class="muted">Sizga ajratilgan limit: '+rs.length+' / '+a.limit+' ta restoran</p></div><button '+(rs.length>=a.limit?'disabled':'')+' onclick="newRestaurant()">＋ Restoran qo‘shish</button></div><div class="list">'+rows+'</div>';$('#app').innerHTML=shell('Mening restoranlarim',a.name,c,ownerNav('/owner'),'/owner')}
+function ensureCoreStations(r){if(!Array.isArray(r.stations))r.stations=[];[['Kassa',/^(kassa|касса)$/i],['Razdasha',/^(razdasha|раздача|tarqatish)$/i]].forEach(([name,re])=>{if(!r.stations.some(s=>re.test(String(s.name||'').trim())))r.stations.unshift({id:id(),name})});return r.stations}
+function newRestaurant(){let a=currentAdmin(),rs=db.restaurants.filter(r=>r.adminId===a.id);if(rs.length>=a.limit)return;modal('Restoran yaratish','<form id="rform">'+input('Restoran nomi','name')+'<button class="full">Yaratish</button></form>');$('#rform').onsubmit=e=>{e.preventDefault();let name=new FormData(e.target).get('name'),r={id:id(),adminId:a.id,name,stations:[],categories:[],products:[],staff:[],routes:{},staffCode:'xodim-'+id()};ensureCoreStations(r);db.restaurants.push(r);save();closeModal();ownerHome()}}
+function rnav(r,active){return '<button onclick="go(\'/owner\')">← Orqaga</button>'+[['Umumiy','/restaurant/'+r.id],['Stollar va QR-kodlar','/restaurant/'+r.id+'/tables'],['Ish turkumlari','/restaurant/'+r.id+'/stations'],['Menyu va mahsulotlar','/restaurant/'+r.id+'/menu'],['Xodimlar','/restaurant/'+r.id+'/staff'],['Ish jarayoni','/restaurant/'+r.id+'/routes']].map(([n,p])=>'<button class="'+(active===p?'active':'')+'" onclick="go(\''+p+'\')">'+n+'</button>').join('')}
+function rpage(r,title,content,active){$('#app').innerHTML=shell(title,r.name,content,rnav(r,active),active)}
+function restaurantHome(r){
+let staffUrl=location.origin+'/#/staff/'+r.staffCode;let displayUrl=location.origin+'/#/display/'+r.staffCode;let orderUrl=buildPublicMenuUrl(r);let qrUrl=location.origin+'/#/qr/'+encodeURIComponent(r.staffCode);let qrImage='https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data='+encodeURIComponent(qrUrl);
+let content='<div class="grid"><div class="card stat"><span class="muted">Ish turkumlari</span><b>'+(r.stations||[]).length+'</b></div><div class="card stat"><span class="muted">Menyu turkumlari</span><b>'+(r.categories||[]).length+'</b></div><div class="card stat"><span class="muted">Mahsulotlar</span><b>'+(r.products||[]).length+'</b></div><div class="card stat"><span class="muted">Xodimlar</span><b>'+(r.staff||[]).length+'</b></div></div><div class="card"><h2>Xodimlar uchun umumiy kirish havolasi</h2><p class="muted">Ushbu restoran xodimlari bitta havoladan kiradi. Har bir xodim o‘z login-paroli bilan tizimga kirib, faqat biriktirilgan ish turkumini ko‘radi.</p><p class="link">'+esc(staffUrl)+'</p><button class="secondary" data-link="'+esc(staffUrl)+'" onclick="copyText(this.dataset.link)">Havolani nusxalash</button><div class="divider"></div><h3>Mijozlar uchun tayyor buyurtmalar ekrani</h3><p class="muted small">Tayyorlanayotgan va olib ketishga tayyor mahsulotlar alohida ko‘rsatiladi.</p><p class="link">'+esc(displayUrl)+'</p><button class="secondary" data-link="'+esc(displayUrl)+'" onclick="copyText(this.dataset.link)">Ekran havolasini nusxalash</button><div class="divider"></div><h3>Mijozlar uchun onlayn buyurtma sahifasi</h3><p class="muted small">Mijozlar telefon, planshet yoki alohida ekrandan menyuni ochib, mahsulot tanlab buyurtma yuborishi mumkin. Havola restoran uchun avtomatik yaratiladi.</p><p class="link">'+esc(orderUrl)+'</p><div class="row"><button class="secondary" data-link="'+esc(orderUrl)+'" onclick="copyText(this.dataset.link)">Havolani nusxalash</button><button onclick="sharePublicMenu('+callArg(r.id)+')">Ulashish</button></div><p class="hint">Ushbu havola serverdagi joriy menyuni ochadi. Admin menyuni o‘zgartirsa, shu havolada yangi ma’lumotlar ko‘rinadi.</p><div class="divider"></div><h3>QR-kod orqali mustaqil buyurtma</h3><p class="muted small">Mijoz telefon kamerasi bilan QR-kodni skanerlaydi, menyuni ochadi va ofitsiant chaqirmasdan buyurtma yuboradi. QR orqali kelgan buyurtma manbasi kassada alohida belgilanadi.</p><div class="two" style="align-items:center"><div><p class="link">'+esc(qrUrl)+'</p><div class="row"><button class="secondary" data-link="'+esc(qrUrl)+'" onclick="copyText(this.dataset.link)">QR havolasini nusxalash</button><button class="ghost" data-qr="'+esc(qrImage)+'" onclick="window.open(this.dataset.qr)">QR-kodni ochish</button></div><p class="hint">QR-kodni ochib, rasmni saqlang va stol yoki restoran kirish joyiga joylashtiring.</p></div><div style="display:grid;place-items:center;background:#fff;border-radius:16px;padding:10px;max-width:180px"><img src="'+esc(qrImage)+'" alt="Restoran QR buyurtma kodi" width="160" height="160" style="display:block;max-width:100%"></div></div></div><div class="notice">Ish turkumlarini yaratish va ularni mahsulotlar yo‘nalishiga ulash — alohida sozlamalar. Avval turkumlarni yarating, keyin “Ish jarayoni” bo‘limida ketma-ketlikni belgilang.</div>';
+rpage(r,r.name,content,'/restaurant/'+r.id)
+}
+function copyText(t){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(t).then(()=>alert('Havola nusxalandi.')).catch(()=>prompt('Havolani nusxalash:',t))}else prompt('Havolani nusxalash:',t)}
+function buildPublicMenuUrl(r){return location.origin+'/#/order/'+encodeURIComponent(r.staffCode)}
+function sharePublicMenu(rid){
+ const r=restaurant(rid);if(!r)return;const url=buildPublicMenuUrl(r),title=r.name+' — FOOD menyusi';
+ if(navigator.share){navigator.share({title:title,text:'Menyuni oching va buyurtma bering:',url:url}).catch(()=>{})}
+ else copyText(url);
+}
+function restaurantTables(r){if(!Array.isArray(r.tables))r.tables=[];const rows=r.tables.map(t=>{const url=location.origin+'/#/table/'+encodeURIComponent(r.staffCode)+'/'+encodeURIComponent(t.number),qr='https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data='+encodeURIComponent(url);return '<div class="item" style="align-items:center"><div><strong>'+esc(t.name||('Stol '+t.number))+'</strong><div class="muted small">Stol raqami: '+esc(t.number)+'</div><p class="link">'+esc(url)+'</p><span class="pill '+(t.active===false?'warn':'good')+'">'+(t.active===false?'Vaqtincha yopiq':'Faol')+'</span><div class="row" style="margin-top:8px"><button class="secondary" data-link="'+esc(url)+'" onclick="copyText(this.dataset.link)">Havolani nusxalash</button><button class="ghost" data-qr="'+esc(qr)+'" onclick="window.open(this.dataset.qr)">QR-kodni ochish</button><button class="secondary" onclick="toggleTable(\''+r.id+'\',\''+t.id+'\')">'+(t.active===false?'Faollashtirish':'Yopish')+'</button><button class="secondary" onclick="editTable(\''+r.id+'\',\''+t.id+'\')">Tahrirlash</button><button class="danger" onclick="deleteTable(\''+r.id+'\',\''+t.id+'\')">O‘chirish</button></div></div><div style="background:#fff;padding:8px;border-radius:12px"><img src="'+esc(qr)+'" width="132" height="132" alt="QR '+esc(t.number)+'"></div></div>'}).join('')||'<div class="empty">Hali stol qo‘shilmagan. Har bir stol uchun QR-kod shu yerda avtomatik yaratiladi.</div>';rpage(r,'Stollar va QR-kodlar','<div class="headrow"><p class="muted">Har bir stol uchun alohida QR-kod yarating. Mijoz skaner qilganda stol raqami avtomatik biriktiriladi.</p><button onclick="addTable(\''+r.id+'\')">＋ Stol qo‘shish</button></div><div class="list">'+rows+'</div>','/restaurant/'+r.id+'/tables')}
+function addTable(rid,old){const r=restaurant(rid);if(!Array.isArray(r.tables))r.tables=[];modal(old?'Stolni tahrirlash':'Yangi stol','<form id="tableForm">'+input('Stol raqami','number',old?.number||'','number')+input('Stol nomi (ixtiyoriy)','name',old?.name||'')+'<button class="full">Saqlash</button></form>');$('#tableForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),number=String(f.get('number')||'').trim();if(!/^\d{1,4}$/.test(number)){alert('Stol raqamini 1–4 xonali raqam bilan kiriting.');return}if(r.tables.some(t=>String(t.number)===number&&t.id!==old?.id)){alert('Bu stol raqami allaqachon mavjud.');return}const v={id:old?.id||id(),number,name:String(f.get('name')||'').trim()||('Stol '+number),active:old?.active!==false};if(old)Object.assign(old,v);else r.tables.push(v);save();closeModal();restaurantTables(r)}}
+function editTable(rid,tid){const r=restaurant(rid);addTable(rid,r.tables.find(t=>t.id===tid))}function toggleTable(rid,tid){const r=restaurant(rid),t=r.tables.find(x=>x.id===tid);t.active=t.active===false;save();restaurantTables(r)}function deleteTable(rid,tid){const r=restaurant(rid);if(confirm('Stol va uning QR havolasi o‘chirilsinmi?')){r.tables=r.tables.filter(t=>t.id!==tid);save();restaurantTables(r)}}
+function stations(r){ensureCoreStations(r);let rows=(r.stations||[]).map(s=>'<div class="item"><div><strong>'+esc(s.name)+'</strong><span class="pill">'+(/^(kassa|касса)$/i.test(s.name)?'Asosiy · menyu bilan ulangan':/^(razdasha|раздача|tarqatish)$/i.test(s.name)?'Asosiy ish joyi':'Qo‘shimcha ish joyi')+'</span></div><div class="row"><button class="secondary" onclick="renameStation(\''+r.id+'\',\''+s.id+'\')">Tahrirlash</button><button class="danger" onclick="removeStation(\''+r.id+'\',\''+s.id+'\')">O‘chirish</button></div></div>').join('');rpage(r,'Ish turkumlari','<div class="headrow"><p class="muted">Kassa va Razdasha avtomatik qo‘shiladi. Qolgan ish joylarini ixtiyoriy yarating. Xodim qo‘shishda har birini qaysi ish joyida ishlashini tanlaysiz.</p><button onclick="addStation(\''+r.id+'\')">＋ Ish turkumi</button></div><div class="notice">Kassa menyudagi mahsulotlar bilan ishlaydi. Ish jarayonida mijozlar ekrani yakuniy bosqich sifatida mavjud.</div><div class="list">'+rows+'</div>','/restaurant/'+r.id+'/stations')}
+function addStation(rid){let r=restaurant(rid);if(r.stations.length>=(currentAdmin().stationLimit||10)){alert('Sizga ajratilgan ish turkumlari limiti tugadi.');return}modal('Ish turkumi qo‘shish','<form id="sform">'+input('Turkum nomi','name')+'<button class="full">Saqlash</button></form>');$('#sform').onsubmit=e=>{e.preventDefault();r.stations.push({id:id(),name:new FormData(e.target).get('name')});save();closeModal();stations(r)}}
+function renameStation(rid,sid){let r=restaurant(rid),s=r.stations.find(x=>x.id===sid);modal('Turkum nomini o‘zgartirish','<form id="sform">'+input('Yangi nom','name',s.name)+'<button class="full">Saqlash</button></form>');$('#sform').onsubmit=e=>{e.preventDefault();s.name=new FormData(e.target).get('name');save();closeModal();stations(r)}}
+function removeStation(rid,sid){let r=restaurant(rid);if(confirm('Turkum o‘chirilsinmi? U ishlatilgan yo‘nalishlar ham tekshirilishi kerak.')){r.stations=r.stations.filter(s=>s.id!==sid);Object.keys(r.routes||{}).forEach(k=>{if(Array.isArray(r.routes[k]))r.routes[k]=r.routes[k].filter(x=>x!=='station:'+sid)});Object.keys(r.categoryWorkflows||{}).forEach(k=>{r.categoryWorkflows[k]=r.categoryWorkflows[k].filter(x=>x!=='station:'+sid)});save();stations(r)}}
+function menu(r){let cats=(r.categories||[]).map(c=>'<span class="pill">'+esc(c.name)+' <a href="#" onclick="editCategory(\''+r.id+'\',\''+c.id+'\');return false">✎</a></span>').join(' ')||'<span class="muted">Menyu turkumlari yo‘q.</span>';let prods=(r.products||[]).map(p=>'<div class="item"><div><strong>'+esc(p.name)+'</strong><div class="muted small">'+esc(r.categories.find(c=>c.id===p.categoryId)?.name||'Turkumlanmagan')+' · '+p.price+' so‘m</div></div><div class="row"><button class="secondary" onclick="editProduct(\''+r.id+'\',\''+p.id+'\')">Tahrirlash</button><button class="danger" onclick="deleteProduct(\''+r.id+'\',\''+p.id+'\')">O‘chirish</button></div></div>').join('')||'<div class="empty">Hozircha mahsulot qo‘shilmagan.</div>';rpage(r,'Menyu va mahsulotlar','<div class="card"><div class="headrow"><h2>Menyu turkumlari</h2><button onclick="addCategory(\''+r.id+'\')">＋ Menyu turkumi</button></div><div class="row">'+cats+'</div></div><div class="card" style="margin-top:14px"><div class="headrow"><h2>Mahsulotlar</h2><button onclick="addProduct(\''+r.id+'\')">＋ Mahsulot</button></div><div class="list">'+prods+'</div></div>','/restaurant/'+r.id+'/menu')}
+function addCategory(rid){let r=restaurant(rid);modal('Menyu turkumi','<form id="cform">'+input('Nomi','name')+'<button class="full">Saqlash</button></form>');$('#cform').onsubmit=e=>{e.preventDefault();r.categories.push({id:id(),name:new FormData(e.target).get('name')});save();closeModal();menu(r)}}
+function editCategory(rid,cid){let r=restaurant(rid),c=r.categories.find(x=>x.id===cid);modal('Turkumni tahrirlash','<form id="cform">'+input('Nomi','name',c.name)+'<button class="full">Saqlash</button></form>');$('#cform').onsubmit=e=>{e.preventDefault();c.name=new FormData(e.target).get('name');save();closeModal();menu(r)}}
+function addProduct(rid,old){let r=restaurant(rid);modal(old?'Mahsulotni tahrirlash':'Mahsulot qo‘shish','<form id="pform">'+input('Mahsulot nomi','name',old?.name||'')+input('Narxi (so‘m)','price',old?.price||'','number')+'<div class="field"><label>Menyu turkumi</label><select name="cat">'+r.categories.map(c=>'<option value="'+c.id+'" '+(old?.categoryId===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></div><button class="full">Saqlash</button></form>');$('#pform').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),v={id:old?.id||id(),name:f.get('name'),price:+f.get('price'),categoryId:f.get('cat')};if(old)Object.assign(old,v);else r.products.push(v);save();closeModal();menu(r)}}
+function editProduct(rid,pid){let r=restaurant(rid);addProduct(rid,r.products.find(p=>p.id===pid))}function deleteProduct(rid,pid){let r=restaurant(rid);r.products=r.products.filter(p=>p.id!==pid);delete r.routes[pid];save();menu(r)}
+function staff(r){ensureCoreStations(r);let rows=(r.staff||[]).map(s=>'<div class="item"><div><strong>'+esc(s.name)+'</strong><div class="muted small">Login: '+esc(s.login)+' · '+esc(r.stations.find(x=>x.id===s.stationId)?.name||'Turkum tanlanmagan')+'</div></div><div class="row"><button class="secondary" onclick="editStaff(\''+r.id+'\',\''+s.id+'\')">Tahrirlash</button><button class="danger" onclick="deleteStaff(\''+r.id+'\',\''+s.id+'\')">O‘chirish</button></div></div>').join('')||'<div class="empty">Hali xodim qo‘shilmagan.</div>';rpage(r,'Xodimlar','<div class="headrow"><p class="muted">Har bir xodim bitta ish turkumiga biriktiriladi.</p><button onclick="addStaff(\''+r.id+'\')">＋ Xodim</button></div><div class="list">'+rows+'</div>','/restaurant/'+r.id+'/staff')}
+function addStaff(rid,old){let r=restaurant(rid);if(!old&&r.staff.length>=(currentAdmin().staffLimit||30)){alert('Xodimlar limiti tugadi.');return}modal(old?'Xodimni tahrirlash':'Xodim qo‘shish','<form id="eform">'+input('Xodim ismi','name',old?.name||'')+input('Login','login',old?.login||'')+input('Parol','password',old?.password||'','text')+'<div class="field"><label>Ish turkumi</label><select name="station">'+r.stations.map(s=>'<option value="'+s.id+'" '+(old?.stationId===s.id?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></div><button class="full">Saqlash</button></form>');$('#eform').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),login=f.get('login');if(db.restaurants.some(x=>x.staff.some(s=>s.login===login&&s.id!==old?.id))){alert('Bu login boshqa xodimda band.');return}let v={id:old?.id||id(),name:f.get('name'),login,password:f.get('password'),stationId:f.get('station')};if(old)Object.assign(old,v);else r.staff.push(v);save();closeModal();staff(r)}}
+function editStaff(rid,sid){let r=restaurant(rid);addStaff(rid,r.staff.find(s=>s.id===sid))}function deleteStaff(rid,sid){let r=restaurant(rid);r.staff=r.staff.filter(s=>s.id!==sid);save();staff(r)}
+let selectedRouteCategory={};
+function workflowStages(r,categoryId){
+  if(!r.categoryWorkflows||typeof r.categoryWorkflows!=='object')r.categoryWorkflows={};
+  const legacy=Array.isArray(r.workflow)?r.workflow:[];
+  (r.categories||[]).forEach(cat=>{
+    if(!Array.isArray(r.categoryWorkflows[cat.id]))r.categoryWorkflows[cat.id]=legacy.filter(x=>x!=='screen');
+  });
+  const a=r.categoryWorkflows[categoryId]||[];
+  r.categoryWorkflows[categoryId]=a.filter(x=>x!=='screen'&&(!x.startsWith('station:')||r.stations.some(st=>st.id===x.slice(8))));
+  return r.categoryWorkflows[categoryId];
+}
+function routes(r){ensureCoreStations(r);
+  const cats=r.categories||[];
+  if(!cats.length){
+    rpage(r,'Ish jarayoni','<div class="card"><h2>Avval menyu turkumlarini yarating</h2><p class="muted">Har bir menyu turkumiga alohida ish jarayoni belgilanadi. “Menyu va mahsulotlar” bo‘limida, masalan, Ichimliklar, Fri, Pitsa va boshqa turkumlarni yarating.</p><button onclick="go(\'/restaurant/'+r.id+'/menu\')">Menyu bo‘limiga o‘tish</button></div>','/restaurant/'+r.id+'/routes');
+    return;
+  }
+  let selected=selectedRouteCategory[r.id];
+  if(!cats.some(c=>c.id===selected))selectedRouteCategory[r.id]=selected=cats[0].id;
+  const cat=cats.find(c=>c.id===selected),stages=workflowStages(r,selected);
+  const display=stages.map((st,i)=>{
+    const name=r.stations.find(x=>x.id===st.slice(8))?.name||'Ish turkumi';
+    return '<div class="step"><b>'+(i+1)+'.</b> '+esc(name)+' <button class="ghost" style="padding:3px 7px" onclick="moveWorkflow(\''+r.id+'\',\''+selected+'\','+i+',-1)" '+(i===0?'disabled':'')+'>↑</button><button class="ghost" style="padding:3px 7px" onclick="moveWorkflow(\''+r.id+'\',\''+selected+'\','+i+',1)" '+(i===stages.length-1?'disabled':'')+'>↓</button><button class="danger" style="padding:3px 7px" onclick="removeWorkflow(\''+r.id+'\',\''+selected+'\','+i+')">×</button></div><span class="arrow">→</span>';
+  }).join('');
+  const tabs=cats.map(c=>'<button class="'+(c.id===selected?'active':'')+'" onclick="selectWorkflowCategory(\''+r.id+'\',\''+c.id+'\')">'+esc(c.name)+'</button>').join('');
+  const content='<div class="card"><h2>Menyu turkumlari bo‘yicha ish jarayoni</h2><p class="muted">Har bir menyu turkumiga alohida yo‘nalish belgilang. Shu turkumdagi barcha mahsulotlar bir xil ish jarayonidan foydalanadi. Bir ish turkumini ketma-ketlikda bir necha marta qo‘shish mumkin.</p><div class="tabs">'+tabs+'</div><div class="notice"><b>'+esc(cat.name)+'</b> turkumi uchun ish jarayoni</div><div class="route">'+(display||'<span class="muted">Bu turkum uchun hali ish jarayoni belgilanmagan.</span>')+'<div class="step" style="border-color:#28644f;background:#123326"><b>✓</b> Mijoz ekrani</div></div><div class="row"><select id="workflowAdd" style="background:#0c1527;color:white;border:1px solid var(--line);padding:11px;border-radius:10px;min-width:210px">'+r.stations.map(st=>'<option value="station:'+st.id+'">'+esc(st.name)+'</option>').join('')+'</select><button onclick="addWorkflowStage(\''+r.id+'\',\''+selected+'\')" '+(!r.stations.length?'disabled':'')+'>＋ Bosqich qo‘shish</button><button class="secondary" onclick="saveWorkflow(\''+r.id+'\',\''+selected+'\')">Saqlash</button></div><p class="hint">Mijoz ekrani doimiy yakuniy bosqich. Bir xil ish turkumi yo‘nalishda takrorlansa, birinchi uchrashuv kutish nuqtasi bo‘ladi: buyurtma shu ekranda qoladi va oraliq bosqichlarga ham yuboriladi. Oraliq ishlar tugagach, shu ish turkumi buyurtmani keyingi bosqichga chiqaradi.</p></div><div class="card" style="margin-top:14px"><h3>'+esc(cat.name)+' — yo‘nalish ko‘rinishi</h3><div class="route">'+(display||'<span class="muted">Ish turkumlari ulanmagan.</span>')+'<div class="step" style="border-color:#28644f;background:#123326">Mijoz ekrani</div></div></div>';
+  rpage(r,'Ish jarayoni',content,'/restaurant/'+r.id+'/routes');
+}
+function selectWorkflowCategory(rid,cid){selectedRouteCategory[rid]=cid;routes(restaurant(rid))}
+function addWorkflowStage(rid,cid){
+  const r=restaurant(rid),v=$('#workflowAdd')?.value;
+  if(!v)return;
+  workflowStages(r,cid).push(v);routes(r);
+}
+function moveWorkflow(rid,cid,i,d){
+  const r=restaurant(rid),a=workflowStages(r,cid),j=i+d;
+  if(j<0||j>=a.length)return;
+  [a[i],a[j]]=[a[j],a[i]];routes(r);
+}
+function removeWorkflow(rid,cid,i){
+  workflowStages(restaurant(rid),cid).splice(i,1);routes(restaurant(rid));
+}
+function saveWorkflow(rid,cid){
+  const r=restaurant(rid);workflowStages(r,cid);save();
+  alert('“'+(r.categories.find(c=>c.id===cid)?.name||'Menyu')+'” turkumi ish jarayoni saqlandi.');routes(r);
+}
+
+function ensureOrders(r){if(!Array.isArray(r.orders))r.orders=[];return r.orders}
+function stationMatches(station,category){
+ const n=(station?.name||'').toLowerCase(),c=(category?.name||'').toLowerCase();
+ if(n.includes('bar')||n.includes('barmen'))return /ichimlik|drink|cola|suv|sharbat|qahva|choy/.test(c);
+ return true;
+}
+function staffWorkspace(r,s,code){
+ const st=r.stations.find(x=>x.id===s.stationId),stationName=st?.name||'Ish turkumi';
+ const isCash=/kassa|касса/i.test(stationName);
+ if(isCash){cashierScreen(r,s,code);return}
+ stationScreen(r,s,code);
+}
+function staffLogout(code){setApiSession('');sessionStorage.removeItem('food_staff_session');go('/staff/'+code)}
+function staffTop(r,s,code,caption){
+ return '<div class="top"><div class="brand"><div class="logo">F</div><div>FOOD <div class="muted small">'+esc(r.name)+' · '+esc(caption)+'</div></div></div><div class="right"><span class="muted small">'+esc(s.name)+'</span><button class="secondary" onclick="staffLogout('+callArg(code)+')">Chiqish</button></div></div>';
+}
+function stationScreen(r,s,code){
+ const st=r.stations.find(x=>x.id===s.stationId),orders=ensureOrders(r),stationName=st?.name||'Ish turkumi',stationKey='station:'+s.stationId,tasks=[];
+ orders.forEach(o=>(o.items||[]).forEach((it,idx)=>{
+  const stages=workflowStages(r,it.categoryId);if(it.done)return;
+  const current=it.stageIndex,active=stages[current];
+  if(active===stationKey){
+   const prior=stages.findIndex((x,i)=>i<current&&x===stationKey&&stages.findIndex((y,j)=>j>i&&y===stationKey)===current);
+   if(prior>=0){tasks.push({o,it,idx,stages,mode:'hold',returnIndex:current,locked:false});return}
+   const ret=stages.findIndex((x,i)=>i>current&&x===stationKey);
+   if(ret>current){tasks.push({o,it,idx,stages,mode:'hold',returnIndex:ret,locked:true});return}
+   tasks.push({o,it,idx,stages,mode:'work'});return;
+  }
+  for(let i=0;i<current;i++){
+   if(stages[i]!==stationKey)continue;
+   const ret=stages.findIndex((x,j)=>j>i&&x===stationKey);
+   if(ret>i&&current<=ret){tasks.push({o,it,idx,stages,mode:'hold',returnIndex:ret,locked:current<ret});return}
+  }
+ }));
+ const cards=tasks.map(t=>{
+  const cat=r.categories.find(c=>c.id===t.it.categoryId),held=t.mode==='hold',locked=!!t.locked,ready=held&&!locked,started=!!t.it.started;
+  const status=locked?'Oraliq ishlar bajarilmoqda':ready?'Qayta qabul qilish mumkin':started?'Ish bajarilmoqda':'Navbatda';
+  const color=locked?'#8a6b36':ready?'#31c48d':started?'#f2b85b':'#5b8def';
+  const action=held
+   ?'<button '+(locked?'disabled':'')+' onclick="advanceTask('+callArg(r.id)+','+callArg(t.o.id)+','+t.idx+','+callArg('release')+')">'+(locked?'Boshqa ish joyi yakunlanishini kuting':'Qabul qilish va keyingi bosqichga chiqarish')+'</button>'
+   :'<button onclick="advanceTask('+callArg(r.id)+','+callArg(t.o.id)+','+t.idx+')">'+(started?'Tayyor — keyingi bosqichga':'Ishni boshlash')+'</button>';
+  const detail=held?'<p class="hint">'+(locked?'Buyurtma bu oynada saqlanadi. Oraliqdagi ish joyi yakunlamaguncha chiqarib bo‘lmaydi.':'Oraliqdagi ish joyi ishni yakunladi. Endi buyurtmani keyingi bosqichga chiqarishingiz mumkin.')+'</p>':'';
+  return '<div class="card" style="border-left:4px solid '+color+'"><div class="headrow"><div><span class="pill">'+esc(t.o.number)+'</span> <span class="pill">'+esc(cat?.name||'Menyu')+'</span><h2 style="margin:10px 0 4px">'+esc(t.it.name)+'</h2><div class="muted small">Soni: '+t.it.qty+' · '+esc(t.o.createdAt)+'</div></div><span class="pill '+(locked?'warn':ready?'good':started?'warn':'')+'">'+status+'</span></div>'+detail+action+'</div>';
+ }).join('')||'<div class="empty"><h2>Hozircha buyurtma yo‘q</h2><p>Sizga biriktirilgan ish turkumiga kelgan mahsulotlar shu yerda ko‘rinadi.</p></div>';
+ const done=orders.reduce((n,o)=>n+(o.items||[]).filter(i=>i.done).length,0);
+ $('#app').innerHTML='<div class="shell">'+staffTop(r,s,code,stationName)+'<div class="headrow"><div><h1>'+esc(stationName)+'</h1><p class="muted">Sizga biriktirilgan ish oynasi · Kutayotgan buyurtmalar ham shu oynada saqlanadi</p></div><span class="pill good">Tayyorlangan: '+done+'</span></div><div class="list">'+cards+'</div><div class="notice">Takrorlangan ish turkumi avtomatik kutish nuqtasi hisoblanadi: buyurtma shu ekranda qoladi, oraliq ish joyiga ham yuboriladi va oraliq bosqich yakunlanmaguncha chiqarilmaydi.</div></div>';
+}
+function advanceTask(rid,oid,index,mode){
+ const r=restaurant(rid),o=ensureOrders(r).find(x=>x.id===oid),it=o?.items?.[index];if(!it)return;
+ const stages=workflowStages(r,it.categoryId),session=JSON.parse(sessionStorage.getItem('food_staff_session')||'null');
+ if(mode==='release'){
+  const stationKey='station:'+session?.staff?.stationId,current=it.stageIndex;let ret=-1;
+  for(let i=0;i<current;i++)if(stages[i]===stationKey){const j=stages.findIndex((x,k)=>k>i&&x===stationKey);if(j===current){ret=j;break}}
+  if(ret!==current){alert('Oraliqdagi ish hali yakunlanmagan.');return}
+  it.started=false;it.stageIndex=ret+1;
+  if(it.stageIndex>=stages.length){it.done=true;it.readyAt=new Date().toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}
+ }else{
+  if(!it.started){it.started=true;save();if(session)stationScreen(r,session.staff,session.code);return}
+  it.started=false;it.stageIndex++;
+  if(it.stageIndex>=stages.length){it.done=true;it.readyAt=new Date().toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}
+ }
+ save();if(session)stationScreen(r,session.staff,session.code);
+}
+let cashierCategory={},cashierCart={},cashierTab={};
+function cashierScreen(r,s,code){
+ ensureOrders(r);const cats=r.categories||[],active=cashierCategory[r.id]||cats[0]?.id;
+ const products=(r.products||[]).filter(p=>p.categoryId===active);
+ const categoryCards=cats.map(c=>'<button class="secondary" style="min-height:82px;border-radius:18px;font-size:15px;white-space:normal" onclick="cashierCategory['+callArg(r.id)+']='+callArg(c.id)+';cashierScreen(restaurant('+callArg(r.id)+'),JSON.parse(sessionStorage.getItem(\'food_staff_session\')).staff,'+callArg(code)+')">'+esc(c.name)+'</button>').join('');
+ const productCards=products.map(p=>'<button class="ghost" style="min-height:100px;text-align:left;border-radius:16px;background:#14213a" onclick="cartAdd('+callArg(r.id)+','+callArg(p.id)+','+callArg(code)+')"><b style="display:block;font-size:15px">'+esc(p.name)+'</b><span class="muted small">'+Number(p.price||0).toLocaleString('uz-UZ')+' so‘m</span></button>').join('')||'<div class="empty">Bu menyu turkumida mahsulot yo‘q.</div>';
+ const cart=cashierCart[r.id]||[],total=cart.reduce((n,x)=>n+x.price*x.qty,0);
+ const cartHtml=cart.map((x,i)=>'<div class="item"><div><b>'+esc(x.name)+'</b><div class="muted small">'+x.price.toLocaleString('uz-UZ')+' so‘m</div></div><div class="row"><button class="secondary" onclick="cartQty('+callArg(r.id)+','+i+',-1,'+callArg(code)+')">−</button><b>'+x.qty+'</b><button class="secondary" onclick="cartQty('+callArg(r.id)+','+i+',1,'+callArg(code)+')">+</button></div></div>').join('')||'<div class="empty">Mahsulot tanlanmagan.</div>';
+ const tab=cashierTab[r.id]||'sale';let body='';
+ if(tab==='sale')body='<div class="posgrid"><section><h2>Menyu</h2><div class="category-grid">'+categoryCards+'</div><h2 style="margin-top:22px">'+esc(cats.find(c=>c.id===active)?.name||'Mahsulotlar')+'</h2><div class="product-grid">'+productCards+'</div></section><aside class="card cart"><h2>Joriy buyurtma</h2>'+cartHtml+'<div class="divider"></div><div class="headrow"><b>Jami</b><b>'+total.toLocaleString('uz-UZ')+' so‘m</b></div><button class="full" onclick="submitOrder('+callArg(r.id)+','+callArg(code)+')" '+(!cart.length?'disabled':'')+'>Buyurtmani yuborish</button><button class="ghost full" onclick="cashierCart['+callArg(r.id)+']=[];cashierScreen(restaurant('+callArg(r.id)+'),JSON.parse(sessionStorage.getItem(\'food_staff_session\')).staff,'+callArg(code)+')">Tozalash</button></aside></div>';
+ else if(tab==='orders')body='<div class="list">'+ensureOrders(r).map(o=>'<div class="item"><div><b>'+esc(o.number)+'</b><div class="muted small">'+esc(o.createdAt)+' · '+o.items.length+' mahsulot · '+(o.tableNumber?'Stol '+esc(o.tableNumber):o.source==='table'?'Stol':'Onlayn')+'</div></div><span class="pill">'+o.items.filter(i=>i.done).length+'/'+o.items.length+' tayyor</span></div>').join('')+'</div>';
+ else if(tab==='history')body='<div class="list">'+ensureOrders(r).map(o=>'<div class="item"><div><b>'+esc(o.number)+'</b><div class="muted small">'+esc(o.createdAt)+'</div></div><b>'+o.total.toLocaleString('uz-UZ')+' so‘m</b></div>').join('')+'</div>';
+ else if(tab==='reports')body='<div class="card"><h2>Bugungi savdo</h2><div class="grid"><div class="stat"><span class="muted">Buyurtmalar</span><b>'+ensureOrders(r).length+'</b></div><div class="stat"><span class="muted">Jami tushum</span><b>'+ensureOrders(r).reduce((n,o)=>n+o.total,0).toLocaleString('uz-UZ')+'</b></div></div></div>';
+ else body='<div class="card"><h2>Kassa sozlamalari</h2><p class="muted">Kassa oynasi kompyuter va planshet uchun moslangan.</p></div>';
+ const nav=[['Savdo','sale'],['Buyurtmalar','orders'],['Kun tarixi','history'],['Hisobotlar','reports'],['Sozlamalar','settings']].map(([n,k])=>'<button class="'+(tab===k?'active':'')+'" onclick="cashierTab['+callArg(r.id)+']='+callArg(k)+';cashierScreen(restaurant('+callArg(r.id)+'),JSON.parse(sessionStorage.getItem(\'food_staff_session\')).staff,'+callArg(code)+')">'+n+'</button>').join('');
+ $('#app').innerHTML='<div class="shell pos-shell">'+staffTop(r,s,code,'Kassa')+'<div class="pos-layout"><aside class="card pos-nav">'+nav+'</aside><main><div class="headrow"><div><h1>'+esc(r.name)+' — Kassa</h1><p class="muted">Xush kelibsiz, '+esc(s.name)+'</p></div><span class="pill good">Savdo oynasi</span></div>'+body+'</main></div></div>';
+}
+function cartAdd(rid,pid,code){const r=restaurant(rid),p=r.products.find(x=>x.id===pid);if(!p)return;let a=cashierCart[rid]||(cashierCart[rid]=[]),x=a.find(z=>z.productId===pid);if(x)x.qty++;else a.push({productId:p.id,name:p.name,price:+p.price||0,categoryId:p.categoryId,qty:1});const ss=JSON.parse(sessionStorage.getItem('food_staff_session'));cashierScreen(r,ss.staff,code)}
+function cartQty(rid,i,d,code){const a=cashierCart[rid]||[];if(!a[i])return;a[i].qty+=d;if(a[i].qty<=0)a.splice(i,1);const ss=JSON.parse(sessionStorage.getItem('food_staff_session'));cashierScreen(restaurant(rid),ss.staff,code)}
+function submitOrder(rid,code){
+ const r=restaurant(rid),cart=cashierCart[rid]||[];if(!cart.length)return;
+ const items=cart.map(x=>{const stages=workflowStages(r,x.categoryId);return {...x,stageIndex:stages[0]==='station:'+JSON.parse(sessionStorage.getItem('food_staff_session')).staff.stationId?1:0,started:false,done:false}});
+ const order={id:id(),number:'#'+String(ensureOrders(r).length+1).padStart(3,'0'),createdAt:new Date().toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'}),items,total:cart.reduce((n,x)=>n+x.price*x.qty,0)};
+ ensureOrders(r).unshift(order);cashierCart[rid]=[];save();alert('Buyurtma ish jarayoniga yuborildi.');const ss=JSON.parse(sessionStorage.getItem('food_staff_session'));cashierScreen(r,ss.staff,code);
+}
+async function customerDisplay(code){
+ try{
+  const out=await displayApi(code),r=out.restaurant||{},orders=r.orders||[];
+  const items=orders.filter(o=>(o.items||[]).some(i=>!i.done)).flatMap(o=>(o.items||[]).filter(i=>!i.done).map(i=>({o,i})));
+  const ready=orders.filter(o=>(o.items||[]).length>0&&(o.items||[]).every(i=>i.done)).flatMap(o=>(o.items||[]).map(i=>({o,i})));
+  $('#app').innerHTML='<div class="shell"><div class="top"><div class="brand"><div class="logo">F</div>FOOD · '+esc(r.name||'Restoran')+'</div><span class="pill good">Mijozlar ekrani · Jonli yangilanish</span></div><div class="two"><div class="card"><h1>Tayyorlanmoqda</h1><div class="list">'+(items.map(x=>'<div class="item"><b>'+esc(x.o.number)+' · '+esc(x.i.name)+'</b><span class="pill warn">Jarayonda</span></div>').join('')||'<div class="empty">Hozir tayyorlanayotgan buyurtmalar yo‘q.</div>')+'</div></div><div class="card"><h1>Olib ketishingiz mumkin</h1><div class="list">'+(ready.map(x=>'<div class="item"><b>'+esc(x.o.number)+' · '+esc(x.i.name)+'</b><span class="pill good">Tayyor</span></div>').join('')||'<div class="empty">Tayyor buyurtmalar yo‘q.</div>')+'</div></div></div></div>';
+ }catch(e){$('#app').innerHTML='<div class="shell"><div class="empty">'+esc(e.message)+'</div></div>'}
+}
+
+let publicCart={},publicMenuCache={},publicOrderChannel='online',publicTableNumber='',publicTableLocked=false;
+async function publicOrder(code,channel,tableNumber){
+ if(channel==='online'){publicOrderChannel='online';publicTableNumber='';publicTableLocked=false;}
+ else if(channel){publicOrderChannel=channel;}
+ if(tableNumber!==undefined)publicTableNumber=String(tableNumber);
+ const cacheKey=String(code)+'|'+String(publicTableNumber||'');
+ let r=publicMenuCache[cacheKey];
+ if(!r){
+  try{const out=await api('public-menu',{staffCode:code,tableNumber:publicTableNumber||null});r=out.restaurant;publicMenuCache[cacheKey]=r;publicMenuCache[r.id]=r;}
+  catch(e){$('#app').innerHTML='<div class="shell"><div class="empty">'+esc(e.message)+'</div></div>';return}
+ }
+ const cats=r.categories||[],active=publicCart[r.id]?.categoryId||cats[0]?.id,cart=publicCart[r.id]?.items||[];
+ const products=(r.products||[]).filter(p=>p.categoryId===active),total=cart.reduce((n,x)=>n+x.price*x.qty,0);
+ const categoryHtml=cats.map(c=>'<button class="'+(c.id===active?'':'secondary')+'" onclick="publicSelectCategory('+callArg(r.id)+','+callArg(c.id)+','+callArg(code)+')">'+esc(c.name)+'</button>').join('');
+ const productHtml=products.map((p,i)=>'<button class="ghost public-product" style="text-align:left" onclick="publicAdd('+callArg(r.id)+','+callArg(p.id)+','+callArg(code)+')"><span class="public-product-mark">'+String(i+1).padStart(2,'0')+'</span><b>'+esc(p.name)+'</b><span class="price"><span>'+Number(p.price||0).toLocaleString('uz-UZ')+' so‘m</span><span class="public-product-add" aria-hidden="true">+</span></span></button>').join('')||'<div class="empty">Bu turkumda hozircha mahsulot yo‘q.</div>';
+ const cartHtml=cart.map((x,i)=>'<div class="item"><div><b>'+esc(x.name)+'</b><div class="muted small">'+x.price.toLocaleString('uz-UZ')+' so‘m</div></div><div class="row"><button class="secondary" onclick="publicQty('+callArg(r.id)+','+i+',-1,'+callArg(code)+')">−</button><b>'+x.qty+'</b><button class="secondary" onclick="publicQty('+callArg(r.id)+','+i+',1,'+callArg(code)+')">+</button></div></div>').join('')||'<div class="empty">Hali mahsulot tanlanmagan.</div>';
+ const itemCount=cart.reduce((n,x)=>n+x.qty,0);
+ $('#app').innerHTML='<div class="shell public-page"><header class="top public-top"><div class="brand"><div class="logo">F</div><div><strong>FOOD</strong><div class="muted small">'+esc(r.name)+' · Buyurtma menyusi</div></div></div><span class="pill public-live"><span></span> '+(publicOrderChannel==='table'?'Stol uchun buyurtma':publicOrderChannel==='qr'?'QR orqali buyurtma':'Onlayn buyurtma')+'</span></header><section class="public-intro"><div class="public-intro-copy"><span class="public-kicker">MAZALI TANLOV SHU YERDAN BOSHLANADI</span><h1>Bugun nima tanovul qilamiz?</h1><p>Sevimli taomingizni tanlang — buyurtmangizni bir necha bosqichda yuboring.</p></div><div class="public-intro-side"><span class="public-order-type">'+(publicOrderChannel==='table'?'STOL '+esc(publicTableNumber):publicOrderChannel==='qr'?'QR ORQALI':'ONLAYN MENYU')+'</span><span class="public-intro-note">Yangi ta’m. Yaxshi kayfiyat.</span></div></section><div class="public-layout"><main class="public-menu-panel"><div class="public-section-heading"><div><span class="public-kicker">BIZNING MENYU</span><h2>Mazali tanlovlar</h2></div><span class="public-count">'+products.length+' ta mahsulot</span></div><div class="public-category-grid">'+(categoryHtml||'<div class="empty">Menyu hozircha kiritilmagan.</div>')+'</div><div class="public-current-category"><h2>'+esc(cats.find(c=>c.id===active)?.name||'Mahsulotlar')+'</h2><span>Tanlash uchun taom ustiga bosing</span></div><div class="public-products">'+productHtml+'</div></main><aside class="public-cart"><div class="public-cart-heading"><div><span class="public-kicker">BUYURTMANGIZ</span><h2>Savat</h2></div><span class="public-cart-count">'+itemCount+'</span></div><div class="list">'+cartHtml+'</div><div class="divider"></div><div class="total-line"><b>Jami to‘lov</b><strong>'+total.toLocaleString('uz-UZ')+' so‘m</strong></div><form id="publicOrderForm">'+(publicTableLocked?'<div class="public-table-lock"><div class="table-icon">▦</div><div><strong>Stol '+esc(publicTableNumber)+' uchun buyurtma</strong><span>Stol raqami QR-kod orqali avtomatik biriktirildi</span></div></div>':((r.tables||[]).length?'<div class="field"><label>Stol raqami <span class="muted">(ixtiyoriy)</span></label><select name="tableNumber" onchange="publicSetTable(this.value,'+callArg(code)+')"><option value="">Stolsiz / olib ketish</option>'+(r.tables||[]).map(t=>'<option value="'+esc(t.number)+'" '+(String(t.number)===String(publicTableNumber)?'selected':'')+'>Stol '+esc(t.number)+'</option>').join('')+'</select></div>':'') )+'<div class="public-checkout-fields"><div class="field"><label>Ismingiz</label><input name="customerName" required maxlength="60" autocomplete="name" placeholder="Ism familiyangiz"></div><div class="field"><label>Telefon raqami <span class="muted">(ixtiyoriy)</span></label><input name="phone" type="tel" inputmode="numeric" maxlength="12" autocomplete="tel-national" placeholder="998901234567"></div></div><div id="publicFormError" class="public-form-error" role="alert"></div><button class="full public-submit" '+(!cart.length?'disabled':'')+'>Buyurtmani yuborish <span>→</span></button><p class="hint">Ismga faqat harflar, telefon raqamiga faqat raqam kiriting.</p></form></aside></div></div>';
+ const customerNameInput=$('#publicOrderForm [name="customerName"]'),phoneInput=$('#publicOrderForm [name="phone"]');
+ customerNameInput.addEventListener('input',()=>{customerNameInput.value=customerNameInput.value.replace(/[^\p{L} ]/gu,'').replace(/ {2,}/g,' ').replace(/^ /,'')});
+ phoneInput.addEventListener('input',()=>{phoneInput.value=phoneInput.value.replace(/\D/g,'').slice(0,12)});
+ $('#publicOrderForm').onsubmit=e=>{e.preventDefault();publicSubmit(r,code,new FormData(e.target))};
+}
+function publicSetTable(value,code){publicTableNumber=String(value||'');publicOrderChannel=publicTableNumber?'table':'online';publicTableLocked=false;publicOrder(code,publicOrderChannel,publicTableNumber);}
+function publicSelectCategory(rid,cid,code){(publicCart[rid]||(publicCart[rid]={items:[]})).categoryId=cid;publicOrder(code)}
+function publicAdd(rid,pid,code){const r=restaurant(rid)||publicMenuCache[rid],p=r?.products.find(x=>x.id===pid);if(!r||!p)return;const c=publicCart[rid]||(publicCart[rid]={items:[]}),x=c.items.find(z=>z.productId===pid);if(x)x.qty++;else c.items.push({productId:p.id,name:p.name,price:+p.price||0,categoryId:p.categoryId,qty:1});publicOrder(code)}
+function publicQty(rid,i,d,code){const a=publicCart[rid]?.items||[];if(!a[i])return;a[i].qty+=d;if(a[i].qty<=0)a.splice(i,1);publicOrder(code)}
+async function publicSubmit(r,code,form){
+ const cart=publicCart[r.id]?.items||[];if(!cart.length)return;
+ const customerName=String(form.get('customerName')||'').trim().replace(/\s+/g,' ');
+ const phoneRaw=String(form.get('phone')||'').trim(),phone=phoneRaw.replace(/\D/g,'');
+ const error=$('#publicFormError');
+ if(!/^\p{L}+(?: +\p{L}+)*$/u.test(customerName)){if(error){error.textContent='Ismda faqat harflar va so‘zlar orasida bitta bo‘sh joy bo‘lishi mumkin.';error.classList.add('show')}return}
+ if(phoneRaw&&(!/^\d{9,12}$/.test(phone)||phone!==phoneRaw)){if(error){error.textContent='Telefon raqamini 9–12 ta raqam bilan kiriting.';error.classList.add('show')}return}
+ const submit=$('#publicOrderForm button[type="submit"]')||$('#publicOrderForm button');if(submit)submit.disabled=true;
+ try{
+  const out=await api('public-order',{staffCode:code,tableNumber:publicTableNumber||null,customerName,phone,items:cart.map(x=>({productId:x.productId,qty:x.qty}))});
+  publicCart[r.id]={items:[],categoryId:r.categories[0]?.id};alert('Buyurtmangiz qabul qilindi. Raqami: '+out.order.number);await publicOrder(code);
+ }catch(err){if(error){error.textContent=err.message;error.classList.add('show')}if(submit)submit.disabled=false}
+}
+
+function staffLogin(code){
+ const existing=(()=>{try{return JSON.parse(sessionStorage.getItem('food_staff_session')||'null')}catch(e){return null}})();
+ if(existing&&apiToken){const r=restaurant(existing.restaurantId);if(r){staffWorkspace(r,existing.staff,code);return}}
+ $('#app').innerHTML='<div class="shell"><div class="top"><div class="brand"><div class="logo">F</div>FOOD</div><span class="pill">Xodimlar kirishi</span></div><div class="login-wrap"><div class="card login"><h1>Xodimlar kirishi</h1><p class="muted">Restoran ish joyiga kirish uchun login va parolingizni kiriting.</p><form id="staffform">'+input('Login','login')+input('Parol','password','','password')+'<button class="full">Kirish</button></form><div id="err" class="hint"></div></div></div></div>';
+ $('#staffform').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),submit=e.target.querySelector('button');submit.disabled=true;try{const out=await api('staff-login',{staffCode:code,login:f.get('login'),password:f.get('password')});setApiSession(out.token);db=out.state;localStorage.setItem(KEY,JSON.stringify(db));sessionStorage.setItem('food_staff_session',JSON.stringify({restaurantId:out.restaurantId,staff:out.staff,code}));staffWorkspace(restaurant(out.restaurantId),out.staff,code)}catch(err){$('#err').textContent=err.message}finally{submit.disabled=false}};
+}
+function render(){let p=path();if(p==='/super-admin'){rootLogin('super');return}if(p==='/admin'){rootLogin('admin');return}if(p==='/super'){superHome();return}if(p==='/super/admins'){adminList();return}if(p==='/super/restaurants'){superRestaurants();return}if(p==='/owner'){ownerHome();return}if(p.startsWith('/restaurant/')){let parts=p.split('/'),r=restaurant(parts[2]);if(!r){go('/owner');return}if(parts.length===3){restaurantHome(r);return}if(parts[3]==='tables')restaurantTables(r);else if(parts[3]==='stations')stations(r);else if(parts[3]==='menu')menu(r);else if(parts[3]==='staff')staff(r);else if(parts[3]==='routes')routes(r);return}if(p.startsWith('/table/')){const z=p.split('/'),code=decodeURIComponent(z[2]),tn=decodeURIComponent(z[3]||'');publicTableLocked=true;publicOrder(code,'table',tn);return}if(p.startsWith('/staff/')){staffLogin(p.split('/')[2]);return}if(p.startsWith('/display/')){customerDisplay(p.split('/')[2]);return}if(p.startsWith('/order/')){publicOrder(decodeURIComponent(p.split('/')[2].split('?')[0]),'online');return}if(p.startsWith('/qr/')){publicOrder(decodeURIComponent(p.split('/')[2].split('?')[0]),'qr');return}if(p==='/owner/account'){let a=currentAdmin();$('#app').innerHTML=shell('Hisob sozlamalari',a?.name,'<div class="card"><p>Login: '+esc(a?.login)+'</p><p>Restoran limiti: '+a?.limit+'</p><p class="muted">Login va parolni o‘zgartirish Super Admin orqali amalga oshiriladi.</p></div>',ownerNav('/owner/account'),'/owner/account');return}go('/super-admin')}
+async function boot(){
+ const p=path();
+ if(apiToken){
+  try{const out=await api('state',{token:apiToken});db=out.state;apiRevision=out.revision;localStorage.setItem(KEY,JSON.stringify(db))}
+  catch(e){setApiSession('');sessionStorage.removeItem('food_staff_session')}
+ }
+ render();
+ if(apiToken){setInterval(async()=>{if($('#modal')?.classList.contains('show'))return;try{const out=await api('state',{token:apiToken});if(out.revision>apiRevision){apiRevision=out.revision;db=out.state;localStorage.setItem(KEY,JSON.stringify(db));render()}}catch(e){console.warn('FOOD yangilanish:',e.message)}},4000)}
+ if(path().startsWith('/display/')){const code=decodeURIComponent(path().split('/')[2]);setInterval(()=>customerDisplay(code),4000)}
+}
+window.addEventListener('hashchange',render);boot();</script></body></html>
