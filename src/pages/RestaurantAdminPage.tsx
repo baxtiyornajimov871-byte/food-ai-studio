@@ -37,8 +37,8 @@ import { FoodImage } from '../components/FoodImage';
 import { InventoryTab } from '../components/admin/InventoryTab';
 import { ComplaintsTab } from '../components/admin/ComplaintsTab';
 import { AdminTerminalTab } from '../components/admin/AdminTerminalTab';
+import { SlaAnalyticsSection } from '../components/admin/SlaAnalyticsSection';
 import {
-  computeSlaInfo,
   formatTimestampDateTime,
   formatUzs,
   toTimestampMillis,
@@ -60,7 +60,6 @@ import {
   type ProductModifier,
   type Restaurant,
   type RestaurantTable,
-  type SlaStatus,
   type StaffMember,
   type StaffRole,
   type Station,
@@ -94,45 +93,6 @@ const TABS: Array<{ key: AdminTab; label: string }> = [
   { key: 'customers', label: 'Mijozlar' },
   { key: 'reports', label: 'Hisobotlar va Sozlamalar' },
 ];
-
-function computeSlaBreakdown(ordersList: Order[]) {
-  const valid = ordersList.filter((o) => o.status !== 'cancelled');
-  const now = Date.now();
-  let onTime = 0;
-  let late5 = 0;
-  let late5Plus = 0;
-
-  valid.forEach((o) => {
-    let sla: SlaStatus | undefined = o.slaStatus;
-    if (!sla) {
-      const start = o.prepStartedAt || toTimestampMillis(o.createdAt);
-      if (start) {
-        sla = computeSlaInfo({
-          startedAtMs: start,
-          prepMinutes: o.prepMinutes || 10,
-          completedAtMs: o.readyAtMs,
-          nowMs: now,
-        }).status;
-      }
-    }
-    if (sla === 'late_5_plus') late5Plus += 1;
-    else if (sla === 'late_5') late5 += 1;
-    else onTime += 1;
-  });
-
-  const total = onTime + late5 + late5Plus;
-  const pct = (count: number) => (total > 0 ? Math.round((count / total) * 100) : 0);
-
-  return {
-    total,
-    onTime,
-    late5,
-    late5Plus,
-    onTimePct: pct(onTime),
-    late5Pct: pct(late5),
-    late5PlusPct: pct(late5Plus),
-  };
-}
 
 export function RestaurantAdminPage({
   restaurantId,
@@ -362,8 +322,6 @@ export function RestaurantAdminPage({
     };
   }, [filteredReportOrders, payments]);
 
-  const overviewSla = useMemo(() => computeSlaBreakdown(orders), [orders]);
-  const reportSla = useMemo(() => computeSlaBreakdown(filteredReportOrders), [filteredReportOrders]);
   const newComplaintsCount = useMemo(
     () => complaints.filter((c) => c.status === 'new').length,
     [complaints],
@@ -564,9 +522,9 @@ export function RestaurantAdminPage({
                 </div>
               </div>
 
-              <SlaBreakdownCard
-                title="Tayyorlash vaqti va kechikish statistikasi (3 rang)"
-                stats={overviewSla}
+              <SlaAnalyticsSection
+                title="Buyurtmalar ijro tezligi va samaradorlik statistikasi"
+                orders={orders}
               />
 
               {/* Public & Staff Access Links */}
@@ -1436,12 +1394,12 @@ export function RestaurantAdminPage({
                     </p>
                   </div>
                 </div>
-
-                <SlaBreakdownCard
-                  title="Tanlangan davr uchun tayyorlash vaqti va kechikish ulushi (%)"
-                  stats={reportSla}
-                />
               </div>
+
+              <SlaAnalyticsSection
+                title="Tanlangan davr bo‘yicha ijro tezligi va samaradorlik"
+                orders={filteredReportOrders}
+              />
 
               <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
                 <h2 className="text-base font-bold text-slate-900">Restoran sozlamalari</h2>
@@ -2216,97 +2174,6 @@ function ModalBox({
           </button>
         </div>
         {children}
-      </div>
-    </div>
-  );
-}
-
-function SlaBreakdownCard({
-  title,
-  stats,
-}: {
-  title: string;
-  stats: ReturnType<typeof computeSlaBreakdown>;
-}) {
-  return (
-    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-bold text-slate-900">{title}</h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Buyurtma tushgandan tayyor bo‘lguncha belgilangan vaqt bo‘yicha 3 xil ko‘rsatkich
-          </p>
-        </div>
-        <span className="font-mono-num text-xs font-semibold text-slate-600">
-          Jami baholangan: {stats.total} ta
-        </span>
-      </div>
-
-      {/* 3-Color Stacked Bar */}
-      <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden flex">
-        {stats.total > 0 && (
-          <>
-            {stats.onTimePct > 0 && (
-              <div
-                style={{ width: `${stats.onTimePct}%` }}
-                className="bg-emerald-600 transition-all"
-                title={`Vaqtida: ${stats.onTimePct}%`}
-              />
-            )}
-            {stats.late5Pct > 0 && (
-              <div
-                style={{ width: `${stats.late5Pct}%` }}
-                className="bg-amber-500 transition-all"
-                title={`5 daqiqagacha kechikdi: ${stats.late5Pct}%`}
-              />
-            )}
-            {stats.late5PlusPct > 0 && (
-              <div
-                style={{ width: `${stats.late5PlusPct}%` }}
-                className="bg-red-600 transition-all"
-                title={`5+ daqiqa kechikdi: ${stats.late5PlusPct}%`}
-              />
-            )}
-          </>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-emerald-800">Vaqtida yetkazildi</p>
-            <p className="text-[11px] text-emerald-700 font-mono-num mt-0.5">
-              {stats.onTime} ta buyurtma
-            </p>
-          </div>
-          <span className="font-mono-num text-2xl font-extrabold text-emerald-700">
-            {stats.onTimePct}%
-          </span>
-        </div>
-
-        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-amber-900">5 daqiqagacha kechikdi</p>
-            <p className="text-[11px] text-amber-800 font-mono-num mt-0.5">
-              {stats.late5} ta buyurtma
-            </p>
-          </div>
-          <span className="font-mono-num text-2xl font-extrabold text-amber-800">
-            {stats.late5Pct}%
-          </span>
-        </div>
-
-        <div className="p-3.5 rounded-xl bg-red-50 border border-red-300 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-red-900">5+ daqiqa kechikdi</p>
-            <p className="text-[11px] text-red-700 font-mono-num mt-0.5">
-              {stats.late5Plus} ta buyurtma
-            </p>
-          </div>
-          <span className="font-mono-num text-2xl font-extrabold text-red-700">
-            {stats.late5PlusPct}%
-          </span>
-        </div>
       </div>
     </div>
   );
